@@ -4,4 +4,6 @@ mkt-crm.db-shm
 mkt-crm.db-wal
 uploads/*
 !uploads/.gitkeep
-data/
+# 本地数据目录（不含前端静态报告数据）
+/data/
+!src/data/
