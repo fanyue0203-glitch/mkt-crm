@@ -18,8 +18,10 @@ set -Eeuo pipefail
 # ==================== 可调整配置 ====================
 APP_DIR="${APP_DIR:-/opt/mkt-crm}"
 SERVICE_NAME="${SERVICE_NAME:-mkt-crm}"
-APP_USER="${APP_USER:-mktcrm}"
-APP_GROUP="${APP_GROUP:-mktcrm}"
+# 该服务器统一由 root 运维，默认直接以 root 构建和运行，
+# 不创建额外系统用户，避免修改 /etc/passwd 和 /etc/group。
+APP_USER="${APP_USER:-root}"
+APP_GROUP="${APP_GROUP:-root}"
 PORT="${PORT:-3000}"
 SERVER_NAME="${SERVER_NAME:-mktcrm.mlamp.cn}"
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/mkt-crm}"
@@ -98,23 +100,14 @@ check_runtime() {
 }
 
 ensure_user_and_dirs() {
-  if ! getent group "${APP_GROUP}" >/dev/null; then
-    groupadd --system "${APP_GROUP}"
-  fi
-
-  if ! id "${APP_USER}" >/dev/null 2>&1; then
-    useradd --system \
-      --gid "${APP_GROUP}" \
-      --home-dir "${APP_DIR}" \
-      --shell /usr/sbin/nologin \
-      "${APP_USER}"
-  fi
+  getent group "${APP_GROUP}" >/dev/null || die "运行用户组不存在：${APP_GROUP}"
+  id "${APP_USER}" >/dev/null 2>&1 || die "运行用户不存在：${APP_USER}"
 
   install -d -o "${APP_USER}" -g "${APP_GROUP}" -m 0750 "${APP_DIR}/data"
   install -d -o "${APP_USER}" -g "${APP_GROUP}" -m 0750 "${APP_DIR}/uploads"
   install -d -o root -g root -m 0700 "${BACKUP_DIR}"
 
-  # 构建步骤由专用用户执行，避免 npm 产生 root 所有的文件。
+  # 默认使用 root，与本服务器现有运维方式保持一致。
   chown -R "${APP_USER}:${APP_GROUP}" "${APP_DIR}"
 }
 

@@ -27,6 +27,7 @@ sudo bash scripts/deploy-ubuntu.sh deploy
 
 脚本默认域名为 `mktcrm.mlamp.cn`。
 Nginx 配置会写入 `/etc/nginx/sites-enabled/mkt-crm.conf`，并使用服务器现有的 `/etc/nginx/tls/magnolia/mlamp.cn.crt` 和 `/etc/nginx/tls/magnolia/mlamp.cn.key`。脚本不会修改其他项目的 Nginx 配置。
+脚本默认直接使用 `root` 构建和运行服务，不会创建额外的系统用户或用户组。
 
 ## 技术栈
 
