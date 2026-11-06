@@ -14,6 +14,20 @@ npm start
 # 访问 http://localhost:3000
 ```
 
+## Ubuntu 生产部署
+
+参见 [DEPLOY_UBUNTU.md](./DEPLOY_UBUNTU.md)，包含 Node.js、systemd、Nginx、HTTPS、访问控制、SQLite 备份恢复及版本升级流程。
+
+如果代码已经位于 `/opt/mkt-crm`，可以使用运维脚本部署：
+
+```bash
+cd /opt/mkt-crm
+sudo bash scripts/deploy-ubuntu.sh deploy
+```
+
+脚本默认域名为 `mktcrm.mlamp.cn`。
+Nginx 配置会写入 `/etc/nginx/sites-enabled/mkt-crm.conf`，并使用服务器现有的 `/etc/nginx/tls/magnolia/mlamp.cn.crt` 和 `/etc/nginx/tls/magnolia/mlamp.cn.key`。脚本不会修改其他项目的 Nginx 配置。
+
 ## 技术栈
 
 - **前端**: Vanilla JS SPA + Chart.js
