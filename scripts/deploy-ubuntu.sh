@@ -309,6 +309,30 @@ EOF
   printf '%s\n' "访问地址：https://${SERVER_NAME}"
 }
 
+deploy_ci() {
+  require_root
+  local target
+  read -r target
+  [[ "$target" =~ ^[0-9a-f]{40}$ ]] || die "无效的流水线提交 SHA"
+  cd /opt/mkt-crm
+  [[ "$(git branch --show-current)" == main ]] || die "生产目录必须检出 main 分支"
+  git fetch origin refs/heads/main:refs/remotes/origin/main
+  if [[ "$(git rev-parse origin/main)" != "$target" ]]; then
+    log "main 已有更新，跳过旧流水线 $target"
+    return 0
+  fi
+  if ! git diff --quiet HEAD -- . ':(exclude)dist/**' || ! git diff --cached --quiet; then
+    die "生产目录有未提交的改动，请先处理"
+  fi
+  if [[ "$(git rev-parse HEAD)" != "$target" ]]; then
+    git merge-base --is-ancestor HEAD "$target" || die "生产分支无法快进到流水线提交"
+    # Vite 会重写 Git 跟踪的构建产物。
+    git restore --worktree -- dist/
+    git merge --ff-only "$target"
+  fi
+  exec /bin/bash /opt/mkt-crm/scripts/deploy-ubuntu.sh deploy
+}
+
 usage() {
   cat <<EOF
 用法：sudo bash $0 {deploy|backup|status|logs}
@@ -328,6 +352,7 @@ EOF
 
 case "${1:-deploy}" in
   deploy) deploy ;;
+  deploy-ci) deploy_ci ;;
   backup) backup_database ;;
   status) show_status ;;
   logs) show_logs ;;
