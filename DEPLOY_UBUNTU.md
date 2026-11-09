@@ -3,7 +3,7 @@
 本文适用于 Ubuntu 22.04/24.04 单机部署，推荐架构：
 
 ```text
-浏览器 -> Nginx（80/443、HTTPS、访问控制）
+浏览器 -> Nginx（80/443、HTTPS）
        -> Node.js/Express（127.0.0.1:3000）
        -> React 静态文件（dist/）+ API（/api）
        -> SQLite（data/mkt-crm.db）
@@ -19,8 +19,6 @@
 - 一个域名，例如 `crm.example.com`，并将 A 记录指向服务器公网 IP。
 - 项目仓库读取权限。当前仓库地址是 `git@code.mlamp.cn:0010162/mkt-crm.git`。
 - 服务器开放 22、80、443 端口；不要将应用的 3000 端口开放到公网。
-
-> 安全提示：当前项目没有用户登录和 API 鉴权，任何能访问站点的人都可以查看、修改或删除 CRM 数据。生产环境至少应使用公司 VPN、Nginx Basic Auth 或 IP 白名单中的一种，不能直接裸露在公网。
 
 本文约定：
 
@@ -38,7 +36,7 @@
 
 ```bash
 sudo apt update
-sudo apt install -y git curl ca-certificates build-essential python3 nginx sqlite3 ufw apache2-utils
+sudo apt install -y git curl ca-certificates build-essential python3 nginx sqlite3 ufw
 ```
 
 安装 Node.js 22。下面使用 NodeSource；如果公司已有 Node.js 软件源，也可以使用公司源，但必须确认 `node -v` 为 `v22.x`：
@@ -224,49 +222,7 @@ sudo systemctl reload nginx
 
 如果 `/etc/nginx/sites-enabled/default` 占用了默认站点，可以在确认不再需要后删除它的软链接，再 reload Nginx。
 
-## 8. 配置访问控制
-
-以下方案至少选择一种。
-
-### 方案 A：Nginx Basic Auth（简单、适合少量内部用户）
-
-创建账号；命令会交互式要求输入密码：
-
-```bash
-sudo htpasswd -c /etc/nginx/.htpasswd crmadmin
-sudo chown root:www-data /etc/nginx/.htpasswd
-sudo chmod 0640 /etc/nginx/.htpasswd
-```
-
-在上面的 `location /` 中加入：
-
-```nginx
-auth_basic "MKT-CRM";
-auth_basic_user_file /etc/nginx/.htpasswd;
-```
-
-然后执行：
-
-```bash
-sudo nginx -t
-sudo systemctl reload nginx
-```
-
-Basic Auth 必须和 HTTPS 一起使用，否则密码可能被明文截获。
-
-### 方案 B：只允许公司出口 IP
-
-在 `location /` 中加入：
-
-```nginx
-allow 203.0.113.10;
-allow 203.0.113.0/24;
-deny all;
-```
-
-将示例网段替换为公司的真实出口 IP。也可以只允许 VPN 网段。
-
-## 9. 配置 HTTPS
+## 8. 配置 HTTPS
 
 域名解析生效且 80 端口可访问后：
 
@@ -282,7 +238,7 @@ Certbot 会修改 Nginx 配置并配置 HTTP 到 HTTPS 跳转。完成后访问�
 https://crm.example.com
 ```
 
-## 10. 配置防火墙
+## 9. 配置防火墙
 
 确认 SSH 规则后再启用 UFW，避免把自己锁在服务器外：
 
@@ -295,7 +251,7 @@ sudo ufw status
 
 不要添加 3000 端口规则。程序虽然监听 `0.0.0.0:3000`，但应由云安全组和 UFW 同时阻止公网访问。
 
-## 11. 自动备份
+## 10. 自动备份
 
 创建备份目录：
 
@@ -354,7 +310,7 @@ sudo systemctl start mkt-crm
 curl -f http://127.0.0.1:3000/api/stats
 ```
 
-## 12. 日常发布升级
+## 11. 日常发布升级
 
 每次发布遵循“先备份、再拉代码、构建、重启、验证”：
 
@@ -372,7 +328,7 @@ curl -f http://127.0.0.1:3000/api/stats
 
 再从浏览器检查首页、客户列表、活动列表和一条写入操作。数据库结构升级由 `db.js` 在启动时执行；发布前仍然必须备份。
 
-## 13. 常见故障
+## 12. 常见故障
 
 ### 页面显示 502 Bad Gateway
 
@@ -419,12 +375,11 @@ client_max_body_size 25m;
 
 前端路由回退由 Express 处理。确认 Nginx 是把所有请求反向代理到 Node.js，而不是直接把 `dist/` 当作 Nginx 静态目录。
 
-## 14. 上线验收清单
+## 13. 上线验收清单
 
 - `systemctl status mkt-crm` 显示 `active (running)`。
 - `curl http://127.0.0.1:3000/api/stats` 返回 JSON。
 - 域名只能通过 HTTPS 访问，HTTP 会跳转到 HTTPS。
-- 未登录 Basic Auth、未连接 VPN或不在 IP 白名单时无法访问。
 - 云安全组和 UFW 只开放 22、80、443，没有开放 3000。
 - 页面首页、客户、活动、线索漏斗均能加载。
 - 新增或编辑一条测试记录后，重启服务数据仍存在。

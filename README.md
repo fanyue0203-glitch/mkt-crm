@@ -16,7 +16,7 @@ npm start
 
 ## Ubuntu 生产部署
 
-参见 [DEPLOY_UBUNTU.md](./DEPLOY_UBUNTU.md)，包含 Node.js、systemd、Nginx、HTTPS、访问控制、SQLite 备份恢复及版本升级流程。
+参见 [DEPLOY_UBUNTU.md](./DEPLOY_UBUNTU.md)，包含 Node.js、systemd、Nginx、HTTPS、SQLite 备份恢复及版本升级流程。
 
 如果代码已经位于 `/opt/mkt-crm`，可以使用运维脚本部署：
 

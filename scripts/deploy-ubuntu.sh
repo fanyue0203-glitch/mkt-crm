@@ -27,12 +27,6 @@ SERVER_NAME="${SERVER_NAME:-mktcrm.mlamp.cn}"
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/mkt-crm}"
 BACKUP_KEEP_DAYS="${BACKUP_KEEP_DAYS:-14}"
 
-# 默认开启 Nginx Basic Auth，首次执行时会提示设置 crmadmin 的密码。
-# 如果站点已经通过 VPN/IP 白名单保护，可在执行时设置 ENABLE_BASIC_AUTH=0。
-ENABLE_BASIC_AUTH="${ENABLE_BASIC_AUTH:-1}"
-BASIC_AUTH_USER="${BASIC_AUTH_USER:-crmadmin}"
-AUTH_FILE="/etc/nginx/.htpasswd-mkt-crm"
-
 # 与本服务器现有 Nginx 项目保持一致，直接放在 sites-enabled。
 NGINX_SITE="${NGINX_SITE:-/etc/nginx/sites-enabled/mkt-crm.conf}"
 TLS_CERT_FILE="${TLS_CERT_FILE:-/etc/nginx/tls/magnolia/mlamp.cn.crt}"
@@ -73,10 +67,6 @@ install_missing_packages() {
   command -v sqlite3 >/dev/null 2>&1 || packages+=(sqlite3)
   command -v nginx >/dev/null 2>&1 || packages+=(nginx)
   command -v openssl >/dev/null 2>&1 || packages+=(openssl)
-  if [[ "${ENABLE_BASIC_AUTH}" == "1" ]] && ! command -v htpasswd >/dev/null 2>&1; then
-    packages+=(apache2-utils)
-  fi
-
   if ((${#packages[@]} > 0)); then
     log "安装缺少的系统依赖：${packages[*]}"
     apt-get update
@@ -189,34 +179,6 @@ EOF
 }
 
 # ==================== Nginx ====================
-prepare_basic_auth() {
-  NGINX_AUTH_CONFIG=""
-
-  if [[ "${ENABLE_BASIC_AUTH}" != "1" ]]; then
-    log "警告：已关闭 Basic Auth，请确认站点受 VPN 或 IP 白名单保护"
-    return 0
-  fi
-
-  if [[ ! -f "${AUTH_FILE}" ]]; then
-    log "首次部署：为 Nginx 创建登录账号 ${BASIC_AUTH_USER}"
-    if [[ -n "${BASIC_AUTH_PASSWORD:-}" ]]; then
-      # 自动化部署可传入密码；不建议将密码直接写进脚本。
-      htpasswd -bc "${AUTH_FILE}" "${BASIC_AUTH_USER}" "${BASIC_AUTH_PASSWORD}"
-    elif [[ -t 0 ]]; then
-      htpasswd -c "${AUTH_FILE}" "${BASIC_AUTH_USER}"
-    else
-      die "非交互执行时请设置 BASIC_AUTH_PASSWORD，或显式设置 ENABLE_BASIC_AUTH=0"
-    fi
-    chown root:www-data "${AUTH_FILE}"
-    chmod 0640 "${AUTH_FILE}"
-  else
-    log "沿用已有 Basic Auth 密码文件：${AUTH_FILE}"
-  fi
-
-  NGINX_AUTH_CONFIG="        auth_basic \"MKT-CRM\";
-        auth_basic_user_file ${AUTH_FILE};"
-}
-
 write_nginx_site() {
   [[ -r "${TLS_CERT_FILE}" ]] || die "TLS 证书不存在或不可读：${TLS_CERT_FILE}"
   [[ -r "${TLS_KEY_FILE}" ]] || die "TLS 私钥不存在或不可读：${TLS_KEY_FILE}"
@@ -225,7 +187,6 @@ write_nginx_site() {
     die "证书 ${TLS_CERT_FILE} 不包含域名 ${SERVER_NAME}，请更换证书后重试"
   fi
 
-  prepare_basic_auth
   log "写入 Nginx 站点：${NGINX_SITE}"
 
   local old_config=""
@@ -253,7 +214,6 @@ server {
     client_max_body_size 25m;
 
     location / {
-${NGINX_AUTH_CONFIG}
         proxy_pass http://127.0.0.1:${PORT};
         proxy_http_version 1.1;
         proxy_set_header Host \$host;
@@ -360,9 +320,6 @@ usage() {
 
 可选环境变量：
   SERVER_NAME=其他域名          临时覆盖 Nginx 域名，默认 mktcrm.mlamp.cn
-  ENABLE_BASIC_AUTH=0           关闭 Basic Auth（仅限已有其他访问保护）
-  BASIC_AUTH_USER=crmadmin      设置 Basic Auth 用户名
-  BASIC_AUTH_PASSWORD=***       非交互部署时设置 Basic Auth 密码
   BACKUP_KEEP_DAYS=14           设置本机备份保留天数
   TLS_CERT_FILE=/path/cert.crt  临时覆盖 TLS 证书路径
   TLS_KEY_FILE=/path/cert.key   临时覆盖 TLS 私钥路径
