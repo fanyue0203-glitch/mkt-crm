@@ -33,7 +33,7 @@ Nginx 配置会写入 `/etc/nginx/sites-enabled/mkt-crm.conf`，并使用服务�
 
 合并请求和分支提交会自动执行前端构建。合并到 `main` 或直接推送到 `main` 时，构建通过后自动部署到生产。生产任务串行执行，过期流水线发现远程 `main` 已更新时会跳过部署。
 
-启用前，将 `main` 设为受保护分支，准备可访问 npm 源和生产 SSH 端口的 Docker Runner，并在 GitLab 项目的 **Settings → CI/CD → Variables** 添加以下受保护变量。
+启用前，将 `main` 设为受保护分支，准备带有 `crm` 标签且可访问 npm 源和生产 SSH 端口的 Docker Runner，并在 GitLab 项目的 **Settings → CI/CD → Variables** 添加以下受保护变量。
 
 | 变量 | 类型 | 值 |
 | --- | --- | --- |
