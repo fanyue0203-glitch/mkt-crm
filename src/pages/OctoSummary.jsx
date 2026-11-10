@@ -8,7 +8,7 @@ import { TierBadge, CustomerStageTag } from '../components/Tags.jsx';
 const short = (s, n = 90) => { s = String(s || ''); return s.length > n ? s.slice(0, n) + '…' : s; };
 const money = a => a.deal_amount ? `${a.deal_amount}万` : ((a.estimated_budget || '').replace('¥', '') || '—');
 
-const SECTION_TITLES = ['大盘概览', '39家客户现状', '行业洞察', '需求共性', '阻碍卡点', '竞品分析', '成功/失败模式'];
+const SECTION_TITLES = ['大盘概览', '重点客户', '行业洞察', '需求共性', '阻碍卡点', '竞品分析', '成功/失败模式'];
 const CN_NUMS = ['一', '二', '三', '四', '五', '六', '七', '八'];
 
 export default function OctoSummary() {
@@ -271,38 +271,45 @@ function OctoDashboard({ d }) {
       </div>
 
       <div className="section-card" id="pano-2">
-        <div className="section-header"><h3>二、39家客户现状</h3><span className="section-count">按健康度4档（≠KR2的ABCD分类）</span></div>
+        <div className="section-header"><h3>二、重点客户</h3><span className="section-count">重点推进 · 风险提示 · 战败名单</span></div>
         <div className="section-body">
           {(d.healthGroups || []).map(g => {
-            const icon = { '健康推进中': '🟢', '有风险': '🟡', '静默': '🔵', '战败冻结': '🔴' }[g.tier] || '⚪';
             const cnt = g.items.length;
-            const pct = k.totalAccounts ? Math.round(cnt / k.totalAccounts * 100) : 0;
-            return (
-              <div key={g.tier} style={{ marginBottom: 16 }}>
-                <h4>{icon} {g.tier}（{cnt}家 · {pct}%）</h4>
-                <div className={g.tier === '健康推进中' ? 'client-grid' : 'compact-list'}>
-                  {g.tier === '健康推进中'
-                    ? g.items.map(a => (
+            if (g.tier === '健康推进中') {
+              return (
+                <div key={g.tier} style={{ marginBottom: 16 }}>
+                  <h4>🟢 重点推进客户（{cnt}家）</h4>
+                  <div className="client-grid">
+                    {g.items.map(a => (
                       <div className="signed-card" key={a.id} onClick={() => navigate(`/octo/account/${a.id}`)}>
                         <div className="sc-top"><TierBadge tier={a.tier} /><span className="sc-name">{a.company_name}</span></div>
                         <div className="sc-amount">{money(a)}</div>
                         <div className="sc-owner">👤 {a.assigned_to || ''}</div>
                         <div className="sc-status">{short(a.octo_status || a.next_step || a.needs_summary, 100)}</div>
                       </div>
-                    ))
-                    : g.items.map(a => (
-                      <div className="compact-item" key={a.id} onClick={() => navigate(`/octo/account/${a.id}`)}>
-                        <TierBadge tier={a.tier} style={{ width: 'auto', height: 'auto', padding: '2px 6px', fontSize: 10 }} />
-                        <span className="ci-name">{a.company_name}</span>
-                        <span className="ci-status">{short(a.octo_status || a.needs_summary || a.blockers || a.lessons_learned, 90)}</span>
-                        <span className="ci-owner">{a.assigned_to || ''}</span>
-                      </div>
                     ))}
+                  </div>
+                </div>
+              );
+            }
+            const icon = { '有风险': '🟡', '战败冻结': '🔴' }[g.tier] || '⚪';
+            const label = { '有风险': '有风险客户', '战败冻结': '战败/放弃客户' }[g.tier] || g.tier;
+            return (
+              <div key={g.tier} style={{ marginBottom: 12 }}>
+                <h4 style={{ marginBottom: 8 }}>{icon} {label}（{cnt}家）</h4>
+                <div className="name-only-list">
+                  {g.items.map(a => (
+                    <span
+                      key={a.id}
+                      className="name-chip"
+                      style={g.tier === '战败冻结' ? { background: 'rgba(239,68,68,.08)', color: '#f87171', borderColor: 'rgba(239,68,68,.2)' } : { background: 'rgba(245,158,11,.08)', color: '#fbbf24', borderColor: 'rgba(245,158,11,.2)' }}
+                      onClick={() => navigate(`/octo/account/${a.id}`)}
+                    >{a.company_name}</span>
+                  ))}
                 </div>
               </div>
             );
           })}
-          <div className="highlight-box" style={{ marginTop: 8 }}>⚠️ 健康度4档 ≠ KR2的ABCD分类：KR2按客户管理阶段分（签约/投标/B/C/D），本板块按健康度分（推进/风险/静默/战败）。同一客户在两个体系下可能不同档（如宇通KR2是"投标"积极状态，但内网限制多属风险项）。</div>
         </div>
       </div>
 
@@ -424,20 +431,21 @@ function OctoDashboard({ d }) {
                   'D': { name: 'D：需求未建立', root: '关系型无实质需求', color: 'var(--warning)' },
                 }[x.mode] || {};
                 return (
-                  <div className="dead-group" key={x.mode}>
-                    <div className="dead-group-header">
+                  <div key={x.mode} style={{ marginBottom: 10, padding: '10px 14px', background: 'var(--bg-surface)', borderRadius: 'var(--radius)', borderLeft: '3px solid ' + (meta.color || 'var(--danger)') }}>
+                    <div style={{ fontSize: 13 }}>
                       <span style={{ color: meta.color, fontWeight: 700 }}>{meta.name || x.mode}</span>
-                      <span className="dg-desc">{meta.root || ''}</span>
-                      <span style={{ marginLeft: 'auto', color: 'var(--danger)', fontWeight: 700, fontSize: 12 }}>{x.count}家</span>
+                      <span style={{ color: 'var(--text-muted)', fontSize: 12, marginLeft: 6 }}>（{meta.root || ''}）</span>
+                      <span style={{ marginLeft: 8, color: 'var(--text-secondary)', fontSize: 12 }}>
+                        {x.clients.map((c, ci) => (
+                          <span key={c}>
+                            <span style={{ color: 'var(--danger)', cursor: 'pointer' }} onClick={() => {
+                              const acc = (d.healthGroups || []).flatMap(g => g.items).find(a => a.company_name === c);
+                              if (acc) navigate(`/octo/account/${acc.id}`);
+                            }}>{c}</span>{ci < x.clients.length - 1 ? '、' : ''}
+                          </span>
+                        ))}
+                      </span>
                     </div>
-                    {x.clients.map(c => (
-                      <div className="dead-item" key={c}>
-                        <span className="di-name" style={{ cursor: 'pointer' }} onClick={() => {
-                          const acc = (d.healthGroups || []).flatMap(g => g.items).find(a => a.company_name === c);
-                          if (acc) navigate(`/octo/account/${acc.id}`);
-                        }}>{c}</span>
-                      </div>
-                    ))}
                   </div>
                 );
               })}
@@ -453,52 +461,172 @@ function OctoDashboard({ d }) {
 }
 
 // ===== 全部客户列表 tab =====
+const TIER_OPTIONS = ['S','A','B','C','D'];
+const STAGE_OPTIONS = ['已签约','交付中','投标中','POC中','B类重点推进','C类跟进','D类观察','战败','放弃'];
+const INDUSTRY_GROUPS = ['制造业','医疗健康','金融投资','科技互联网','教育','央国企','快消','其他'];
+const HEALTH_OPTIONS = ['健康推进','有风险','静默极早期','战败冻结'];
+const COLUMNS = [
+  { key: 'tier', label: '等级', width: 50, sortable: true, filterable: true, filterType: 'select', options: TIER_OPTIONS },
+  { key: 'company_name', label: '客户名', width: 160, sortable: true, filterable: true, filterType: 'text' },
+  { key: 'industry', label: '行业', width: 140, sortable: true, filterable: true, filterType: 'text' },
+  { key: 'industry_group', label: '行业组', width: 100, sortable: true, filterable: true, filterType: 'select', options: INDUSTRY_GROUPS },
+  { key: 'deal_amount', label: '金额(万)', width: 90, sortable: true, filterable: false },
+  { key: 'assigned_to', label: '负责人', width: 120, sortable: true, filterable: true, filterType: 'text' },
+  { key: 'customer_stage', label: '阶段', width: 110, sortable: true, filterable: true, filterType: 'select', options: STAGE_OPTIONS },
+  { key: 'health_tier', label: '健康度', width: 90, sortable: true, filterable: true, filterType: 'select', options: HEALTH_OPTIONS },
+  { key: 'blockers', label: '卡点', width: 50, sortable: false, filterable: true, filterType: 'hasBlocker' },
+  { key: 'action', label: '操作', width: 80, sortable: false, filterable: false },
+];
+
+function SortIcon({ col, sortKey, sortDir }) {
+  if (sortKey !== col) return <span style={{ color: 'var(--text-muted)', opacity: .3, marginLeft: 3 }}>↕</span>;
+  return <span style={{ color: 'var(--accent-light)', marginLeft: 3 }}>{sortDir === 'asc' ? '↑' : '↓'}</span>;
+}
+
 function OctoListTab() {
   const navigate = useNavigate();
-  const [rows, setRows] = useState(null);
+  const [allRows, setAllRows] = useState(null);
   const [search, setSearch] = useState('');
   const [tier, setTier] = useState('');
   const [stage, setStage] = useState('');
+  const [sortKey, setSortKey] = useState('tier');
+  const [sortDir, setSortDir] = useState('asc');
+  const [colFilters, setColFilters] = useState({});
 
   useEffect(() => {
-    const p = new URLSearchParams();
-    if (search) p.set('search', search);
-    if (tier) p.set('tier', tier);
-    if (stage) p.set('customer_stage', stage);
-    api('/api/accounts?' + p).then(d => setRows(d.data)).catch(e => toast(e.message, 'error'));
-  }, [search, tier, stage]);
+    api('/api/accounts?limit=200').then(d => setAllRows(d.data)).catch(e => toast(e.message, 'error'));
+  }, []);
+
+  function toggleSort(key) {
+    if (sortKey === key) {
+      setSortDir(sortDir === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortKey(key);
+      setSortDir('asc');
+    }
+  }
+
+  function setColFilter(key, val) {
+    setColFilters(prev => ({ ...prev, [key]: val }));
+  }
+
+  function clearAllFilters() {
+    setSearch(''); setTier(''); setStage(''); setColFilters({});
+  }
+
+  // 筛选
+  let rows = allRows || [];
+  if (search) {
+    const s = search.toLowerCase();
+    rows = rows.filter(a => (a.company_name || '').toLowerCase().includes(s) || (a.industry || '').toLowerCase().includes(s) || (a.assigned_to || '').toLowerCase().includes(s));
+  }
+  if (tier) rows = rows.filter(a => a.tier === tier);
+  if (stage) rows = rows.filter(a => a.customer_stage === stage);
+  // 列筛选
+  for (const [key, val] of Object.entries(colFilters)) {
+    if (!val) continue;
+    if (key === 'hasBlocker') {
+      if (val === 'yes') rows = rows.filter(a => a.blockers);
+      else if (val === 'no') rows = rows.filter(a => !a.blockers);
+    } else if (key === 'industry' || key === 'company_name' || key === 'assigned_to') {
+      const v = val.toLowerCase();
+      rows = rows.filter(a => String(a[key] || '').toLowerCase().includes(v));
+    } else {
+      rows = rows.filter(a => (a[key] || '') === val);
+    }
+  }
+
+  // 排序
+  const tierOrder = { S: 0, A: 1, B: 2, C: 3, D: 4 };
+  rows = [...rows].sort((a, b) => {
+    let va = a[sortKey], vb = b[sortKey];
+    if (sortKey === 'tier') { va = tierOrder[va] ?? 9; vb = tierOrder[vb] ?? 9; }
+    if (sortKey === 'deal_amount') { va = +va || 0; vb = +vb || 0; }
+    if (va == null) va = ''; if (vb == null) vb = '';
+    if (typeof va === 'number' && typeof vb === 'number') return sortDir === 'asc' ? va - vb : vb - va;
+    const cmp = String(va).localeCompare(String(vb), 'zh');
+    return sortDir === 'asc' ? cmp : -cmp;
+  });
+
+  const activeFilterCount = (search ? 1 : 0) + (tier ? 1 : 0) + (stage ? 1 : 0) + Object.values(colFilters).filter(Boolean).length;
+
+  // 渲染筛选控件
+  function renderFilter(col) {
+    if (!col.filterable) return <th key={col.key} style={{ width: col.width, minWidth: col.width }} onClick={() => col.sortable && toggleSort(col.key)}>{col.label}{col.sortable && <SortIcon col={col.key} sortKey={sortKey} sortDir={sortDir} />}</th>;
+    if (col.filterType === 'select') {
+      return <th key={col.key} style={{ width: col.width, minWidth: col.width }}>
+        <div className="th-col">
+          <span className="th-label" onClick={() => col.sortable && toggleSort(col.key)}>{col.label}{col.sortable && <SortIcon col={col.key} sortKey={sortKey} sortDir={sortDir} />}</span>
+          <select className="th-filter" value={colFilters[col.key] || ''} onChange={e => setColFilter(col.key, e.target.value)}>
+            <option value="">全部</option>
+            {col.options.map(o => <option key={o} value={o}>{o}</option>)}
+          </select>
+        </div>
+      </th>;
+    }
+    if (col.filterType === 'hasBlocker') {
+      return <th key={col.key} style={{ width: col.width, minWidth: col.width }}>
+        <div className="th-col">
+          <span className="th-label" onClick={() => col.sortable && toggleSort(col.key)}>{col.label}{col.sortable && <SortIcon col={col.key} sortKey={sortKey} sortDir={sortDir} />}</span>
+          <select className="th-filter" value={colFilters.hasBlocker || ''} onChange={e => setColFilter('hasBlocker', e.target.value)}>
+            <option value="">全部</option>
+            <option value="yes">有卡点</option>
+            <option value="no">无卡点</option>
+          </select>
+        </div>
+      </th>;
+    }
+    // text filter
+    return <th key={col.key} style={{ width: col.width, minWidth: col.width }}>
+      <div className="th-col">
+        <span className="th-label" onClick={() => col.sortable && toggleSort(col.key)}>{col.label}{col.sortable && <SortIcon col={col.key} sortKey={sortKey} sortDir={sortDir} />}</span>
+        <input className="th-filter-input" placeholder="筛选..." value={colFilters[col.key] || ''} onChange={e => setColFilter(col.key, e.target.value)} />
+      </div>
+    </th>;
+  }
 
   return (
     <>
-      <div className="search-bar">
-        <input type="text" placeholder="搜索公司/行业/负责人..." value={search} onChange={e => setSearch(e.target.value)} />
-        <select value={tier} onChange={e => setTier(e.target.value)}>
-          <option value="">全部等级</option>
-          <option value="S">S级</option><option value="A">A级</option><option value="B">B级</option><option value="C">C级</option><option value="D">D级</option>
-        </select>
-        <select value={stage} onChange={e => setStage(e.target.value)}>
-          <option value="">全部阶段</option>
-          <option value="已签约">已签约</option><option value="交付中">交付中</option><option value="投标中">投标中</option>
-          <option value="B类重点推进">B类重点推进</option><option value="C类跟进">C类跟进</option><option value="D类观察">D类观察</option>
-          <option value="战败">战败</option><option value="放弃">放弃</option>
-        </select>
+      {/* 筛选栏吸顶 (在tab下面) */}
+      <div className="acct-filter-bar">
+        <div className="search-bar">
+          <input type="text" placeholder="搜索公司/行业/负责人..." value={search} onChange={e => setSearch(e.target.value)} />
+          <select value={tier} onChange={e => setTier(e.target.value)}>
+            <option value="">全部等级</option>
+            {TIER_OPTIONS.map(t => <option key={t} value={t}>{t}级</option>)}
+          </select>
+          <select value={stage} onChange={e => setStage(e.target.value)}>
+            <option value="">全部阶段</option>
+            {STAGE_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
+          </select>
+          {activeFilterCount > 0 && <button className="btn btn-sm btn-secondary" onClick={clearAllFilters}>清除筛选({activeFilterCount})</button>}
+          <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--text-muted)' }}>共 {rows.length} 家</span>
+        </div>
       </div>
-      <div className="card"><div className="table-wrap">
-        <table>
-          <tr><th>等级</th><th>客户名</th><th>行业</th><th>金额(万)</th><th>负责人</th><th>阶段</th><th>卡点</th><th>操作</th></tr>
-          {rows === null ? <tr><td colSpan={8} style={{ textAlign: 'center', padding: 24, color: 'var(--text-muted)' }}>⏳ 加载中...</td></tr>
+      <div className="card"><div className="table-wrap acct-table-wrap">
+        <table className="acct-table">
+          <thead>
+            <tr className="acct-thead">
+              {COLUMNS.map(col => col.key === 'action' ? <th key="action" style={{ width: col.width, minWidth: col.width }}>操作</th> : renderFilter(col))}
+            </tr>
+          </thead>
+          <tbody>
+          {allRows === null ? <tr><td colSpan={COLUMNS.length} style={{ textAlign: 'center', padding: 24, color: 'var(--text-muted)' }}>⏳ 加载中...</td></tr>
             : rows.length ? rows.map(a => (
               <tr className="clickable-row" key={a.id} onClick={() => navigate(`/octo/account/${a.id}`)}>
                 <td><TierBadge tier={a.tier} /></td>
                 <td><strong>{a.company_name}</strong></td>
-                <td>{a.industry || '—'}</td>
+                <td style={{ fontSize: 12 }}>{a.industry || '—'}</td>
+                <td style={{ fontSize: 12 }}>{a.industry_group || '—'}</td>
                 <td style={{ fontWeight: 700, color: 'var(--accent-light)' }}>{a.deal_amount ? a.deal_amount + '万' : '—'}</td>
                 <td style={{ fontSize: 12 }}>{a.assigned_to || '—'}</td>
                 <td><CustomerStageTag s={a.customer_stage} /></td>
-                <td>{a.blockers ? <span style={{ color: 'var(--danger)' }}>⚠️</span> : '—'}</td>
-                <td onClick={e => e.stopPropagation()}><button className="btn btn-sm btn-primary" onClick={() => navigate(`/octo/account/${a.id}`)}>全景档案</button></td>
+                <td style={{ fontSize: 11 }}>{a.health_tier ? <span style={{ color: a.health_tier === '健康推进' ? 'var(--success)' : a.health_tier === '有风险' ? 'var(--warning)' : 'var(--danger)' }}>{a.health_tier}</span> : '—'}</td>
+                <td style={{ textAlign: 'center' }}>{a.blockers ? <span style={{ color: 'var(--danger)' }}>⚠️</span> : '—'}</td>
+                <td onClick={e => e.stopPropagation()}><button className="btn btn-sm btn-primary" onClick={() => navigate(`/octo/account/${a.id}`)}>档案</button></td>
               </tr>
-            )) : <tr><td colSpan={8}><div className="empty-state"><p>无匹配结果</p></div></td></tr>}
+            )) : <tr><td colSpan={COLUMNS.length}><div className="empty-state"><p>无匹配结果</p></div></td></tr>}
+          </tbody>
         </table>
       </div></div>
     </>

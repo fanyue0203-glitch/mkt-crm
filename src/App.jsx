@@ -19,7 +19,10 @@ import AccountReport from './pages/AccountReport.jsx';
 import AccountForm from './pages/AccountForm.jsx';
 import Accounts from './pages/Accounts.jsx';
 import Funnel from './pages/Funnel.jsx';
+import CeoCustomers from './pages/CeoCustomers.jsx';
 import ImportPage from './pages/ImportPage.jsx';
+import MarketingCampaign, { MarketingLeads, MarketingLeadDetail, MarketingInsight, MarketingEventLeads } from './pages/MarketingCampaign.jsx';
+import MarketingRegDashboard from './pages/MarketingRegDashboard.jsx';
 
 function Header() {
   const header = useSyncExternalStore(subscribeHeader, getHeader);
@@ -53,6 +56,7 @@ export default function App() {
             <Route path="/ceo-events/report" element={<CeoReportPage />} />
             <Route path="/ceo-events/data-logic" element={<CeoDataLogicPage />} />
             <Route path="/ceo-events/:id" element={<CeoEventDetail />} />
+            <Route path="/ceo-events/customers" element={<CeoCustomers />} />
             <Route path="/speeches/new" element={<CeoSpeechForm />} />
             <Route path="/speeches/:id/edit" element={<CeoSpeechForm />} />
             <Route path="/speeches/:id" element={<CeoSpeechDetail />} />
@@ -63,6 +67,12 @@ export default function App() {
             <Route path="/octo/account/:id" element={<AccountReport />} />
             <Route path="/accounts" element={<Accounts />} />
             <Route path="/accounts/:id/detail" element={<Accounts mode="detail" />} />
+            <Route path="/marketing-campaign" element={<MarketingCampaign />} />
+            <Route path="/marketing-campaign/events/:campaign" element={<MarketingEventLeads />} />
+            <Route path="/marketing-campaign/leads" element={<MarketingLeads />} />
+            <Route path="/marketing-campaign/leads/:id" element={<MarketingLeadDetail />} />
+            <Route path="/marketing-campaign/insight" element={<MarketingInsight />} />
+            <Route path="/marketing-campaign/registration" element={<MarketingRegDashboard />} />
             <Route path="/funnel" element={<Funnel />} />
             <Route path="/import" element={<ImportPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
