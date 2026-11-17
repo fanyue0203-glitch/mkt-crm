@@ -143,6 +143,13 @@ build_application() {
 
 # ==================== systemd ====================
 write_systemd_service() {
+  if [[ -e "${SYSTEMD_FILE}" || -L "${SYSTEMD_FILE}" ]]; then
+    log "沿用已有 systemd 服务配置：${SYSTEMD_FILE}"
+    systemctl daemon-reload
+    systemctl enable "${SERVICE_NAME}" >/dev/null
+    return 0
+  fi
+
   log "写入 systemd 服务：${SYSTEMD_FILE}"
   cat >"${SYSTEMD_FILE}" <<EOF
 [Unit]
