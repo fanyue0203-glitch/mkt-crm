@@ -1,0 +1,9 @@
+[Unit]
+Description=MKT-CRM daily SQLite backup
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/mkt-crm
+ExecStart=/bin/bash /opt/mkt-crm/scripts/backup-marketing-campaign.sh
+UMask=0077
