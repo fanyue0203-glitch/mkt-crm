@@ -255,7 +255,8 @@ start_and_verify() {
 
   local attempt
   for attempt in {1..15}; do
-    if curl --fail --silent --show-error "http://127.0.0.1:${PORT}/api/stats" >/dev/null; then
+    if systemctl is-active --quiet "${SERVICE_NAME}" &&
+       curl --fail --silent --show-error --connect-timeout 2 --max-time 5 "http://127.0.0.1:${PORT}/api/health" >/dev/null; then
       log "部署成功，健康检查通过"
       systemctl --no-pager --full status "${SERVICE_NAME}" | sed -n '1,12p'
       return 0
@@ -271,7 +272,7 @@ show_status() {
   require_root
   systemctl --no-pager --full status "${SERVICE_NAME}" || true
   printf '\n本机 API 检查：\n'
-  curl --fail --silent --show-error "http://127.0.0.1:${PORT}/api/stats" || true
+  curl --fail --silent --show-error --connect-timeout 2 --max-time 5 "http://127.0.0.1:${PORT}/api/health" || true
   printf '\n'
 }
 

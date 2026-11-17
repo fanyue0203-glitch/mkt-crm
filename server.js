@@ -32,6 +32,17 @@ app.use((req, res, next) => {
 });
 
 // 登录页（静态，免鉴权）
+// 部署探针检查进程和数据库连接，免登录。
+app.get('/api/health', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    db.prepare('SELECT 1').get();
+    res.json({ status: 'ok' });
+  } catch {
+    res.status(503).json({ status: 'unavailable' });
+  }
+});
+
 app.get('/login', (req, res) => {
   res.sendFile(join(__dirname, 'public', 'login.html'));
 });
