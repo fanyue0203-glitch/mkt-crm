@@ -36,6 +36,8 @@ deploy_production:
         echo "请使用生产机上的 crm Shell Runner，并确认 /opt/mkt-crm 已初始化" >&2
         exit 1
       fi
+      # 自愈：清理生产目录 dist 下残留的未跟踪文件（如手工放置的 login.html），避免阻塞快进合并
+      git -C /opt/mkt-crm clean -fdq -- dist/ || true
       if [[ "$(id -u)" == 0 ]]; then
         /bin/bash /opt/mkt-crm/scripts/deploy-ubuntu.sh deploy-ci <<< "$CI_COMMIT_SHA"
       else

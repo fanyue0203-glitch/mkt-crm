@@ -336,6 +336,8 @@ deploy_ci() {
     git merge-base --is-ancestor HEAD "$target" || die "生产分支无法快进到流水线提交"
     # Vite 会重写 Git 跟踪的构建产物。
     git restore --worktree -- dist/
+    # 清理 dist 下残留的未跟踪文件（如手工放置的 login.html），否则快进合并会被阻塞
+    git clean -fdq -- dist/
     git merge --ff-only "$target"
   fi
   exec /bin/bash /opt/mkt-crm/scripts/deploy-ubuntu.sh deploy
