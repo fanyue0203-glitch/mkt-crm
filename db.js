@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { mkdirSync, existsSync, unlinkSync, readFileSync } from 'fs';
+import { mkdirSync, existsSync, unlinkSync } from 'fs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const dbPath = join(__dirname, 'data', 'mkt-crm.db');
@@ -263,6 +263,50 @@ db.exec(`
     source TEXT DEFAULT '',
     created_by TEXT DEFAULT '',
     created_at TEXT DEFAULT (datetime('now','localtime'))
+  );
+
+  -- 营销大会报名明细（源：活动行导出，脚本 scripts/import_campaign_regs.mjs 写入）
+  CREATE TABLE IF NOT EXISTS campaign_registrations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    tid TEXT NOT NULL UNIQUE,
+    order_no TEXT DEFAULT '',
+    contact_name TEXT DEFAULT '',
+    company TEXT DEFAULT '',
+    department TEXT DEFAULT '',
+    title TEXT DEFAULT '',
+    industry TEXT DEFAULT '',
+    phone TEXT DEFAULT '',
+    email TEXT DEFAULT '',
+    signup_time TEXT DEFAULT '',
+    signup_date TEXT DEFAULT '',
+    status TEXT DEFAULT '',
+    signup_method TEXT DEFAULT '',
+    inviter_raw TEXT DEFAULT '',
+    inviter_bucket TEXT DEFAULT '',
+    inviter_name TEXT DEFAULT '',
+    channel_code TEXT DEFAULT '',
+    region TEXT DEFAULT '',
+    need_text TEXT DEFAULT '',
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_creg_status ON campaign_registrations(status);
+  CREATE INDEX IF NOT EXISTS idx_creg_channel ON campaign_registrations(channel_code);
+  CREATE INDEX IF NOT EXISTS idx_creg_signup_date ON campaign_registrations(signup_date);
+
+  -- 营销大会报名每日快照
+  CREATE TABLE IF NOT EXISTS campaign_reg_snapshots (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    campaign TEXT NOT NULL DEFAULT '2026 AI营销大会',
+    stat_date TEXT NOT NULL,
+    stat_time TEXT DEFAULT '',
+    total INTEGER DEFAULT 0,
+    valid INTEGER DEFAULT 0,
+    pending INTEGER DEFAULT 0,
+    target INTEGER DEFAULT 900,
+    source TEXT DEFAULT '',
+    note TEXT DEFAULT '',
+    created_at TEXT DEFAULT (datetime('now','localtime')),
+    UNIQUE(campaign, stat_date)
   );
 `);
 
@@ -1919,46 +1963,3 @@ const tagCount = db.transaction(() => {
 console.log(`[seed] 全景维度标注已更新 ${tagCount} 家客户`);
 
 export default db;
-
-// ===== 营销大会报名看板表（campaign_registrations + 每日快照）=====
-db.exec(`
-  CREATE TABLE IF NOT EXISTS campaign_registrations (
-    tid TEXT PRIMARY KEY,
-    order_no TEXT, contact_name TEXT, company TEXT, department TEXT, title TEXT, industry TEXT,
-    phone TEXT, email TEXT, signup_time TEXT, signup_date TEXT, status TEXT, signup_method TEXT,
-    inviter_raw TEXT, inviter_bucket TEXT, inviter_name TEXT, channel_code TEXT, region TEXT,
-    need_text TEXT, updated_at TEXT DEFAULT (datetime('now','localtime'))
-  );
-  CREATE TABLE IF NOT EXISTS campaign_reg_snapshots (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    campaign TEXT NOT NULL, stat_date TEXT NOT NULL, stat_time TEXT,
-    total INTEGER DEFAULT 0, valid INTEGER DEFAULT 0, pending INTEGER DEFAULT 0, target INTEGER DEFAULT 900,
-    source TEXT, note TEXT, UNIQUE(campaign, stat_date)
-  );
-`);
-
-// ===== 空表时种子导入（营销线索库 + 大会报名，首次部署自动灌数）=====
-function seedIfEmpty(table, seedFile, insert) {
-  try {
-    const c = db.prepare(`SELECT COUNT(*) n FROM ${table}`).get().n;
-    // leads 表存在 db.js 内置6条示例基线，≤6 视为空库
-    const minRows = table === 'leads' ? 7 : 1;
-    if (c >= minRows) return;
-    const rows = JSON.parse(readFileSync(join(__dirname, 'seeds', seedFile), 'utf8'));
-    const tx = db.transaction((list) => { for (const r of list) insert.run(r); });
-    tx(rows);
-    console.log(`[seed] ${table} 已导入 ${rows.length} 行`);
-  } catch (e) { console.error(`[seed] ${table} 失败:`, e.message); }
-}
-
-const _insMcl = db.prepare(`INSERT OR IGNORE INTO marketing_campaign_leads (created_date,industry_raw,contact_name,company_name,needs_text,campaign_name,registrar,phone,province,city,industry_group,product_interest,source_type,customer_type) VALUES (@created_date,@industry_raw,@contact_name,@company_name,@needs_text,@campaign_name,@registrar,@phone,@province,@city,@industry_group,@product_interest,@source_type,@customer_type)`);
-seedIfEmpty('marketing_campaign_leads', 'mcl_leads_seed.json', _insMcl);
-
-const _insLeads = db.prepare(`INSERT INTO leads (company_name,contact_name,contact_title,phone,source_channel,source_detail,status,product,industry,team,assigned_to,inbound_date,transfer_date,opportunity_id,opportunity_stage,deal_amount,lost_reason,requirement) VALUES (@company_name,@contact_name,@contact_title,@phone,@source_channel,@source_detail,@status,@product,@industry,@team,@assigned_to,@inbound_date,@transfer_date,@opportunity_id,@opportunity_stage,@deal_amount,@lost_reason,@requirement)`);
-seedIfEmpty('leads', 'leads_seed.json', _insLeads);
-
-const _insReg = db.prepare(`INSERT OR IGNORE INTO campaign_registrations (tid,order_no,contact_name,company,department,title,industry,phone,email,signup_time,signup_date,status,signup_method,inviter_raw,inviter_bucket,inviter_name,channel_code,region,need_text) VALUES (@tid,@order_no,@contact_name,@company,@department,@title,@industry,@phone,@email,@signup_time,@signup_date,@status,@signup_method,@inviter_raw,@inviter_bucket,@inviter_name,@channel_code,@region,@need_text)`);
-seedIfEmpty('campaign_registrations', 'campaign_regs_seed.json', _insReg);
-
-const _insSnap = db.prepare(`INSERT OR IGNORE INTO campaign_reg_snapshots (campaign,stat_date,stat_time,total,valid,pending,target,source,note) VALUES (@campaign,@stat_date,@stat_time,@total,@valid,@pending,@target,@source,@note)`);
-seedIfEmpty('campaign_reg_snapshots', 'campaign_reg_snapshots_seed.json', _insSnap);
