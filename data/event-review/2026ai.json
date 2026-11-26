@@ -1,0 +1,512 @@
+{
+  "event": {
+    "id": "2026ai",
+    "name": "2026 AI·营销大会",
+    "title": "2026 AI·营销大会复盘",
+    "sub": "AI MARKETING CONFERENCE 2026 · RSVP 复盘报告",
+    "campaign": "2026 AI营销大会",
+    "date": "2026-11-25",
+    "owner": "明略科技 · 市场部",
+    "pdf": "/2026-ai-marketing-conference-rsvp.pdf"
+  },
+  "kpi": {
+    "reg": 1128,
+    "att": 470,
+    "rate": 0.4167,
+    "companies": 958,
+    "industries": 20,
+    "vip": 79,
+    "media": 11,
+    "yoyRate": 0.3555,
+    "yoyDelta": 0.0612,
+    "prevReg": 1803,
+    "prevAtt": 641,
+    "regDelta": -0.3744
+  },
+  "attendComposition": [
+    {
+      "label": "嘉宾签到（活动行 + 现场）",
+      "value": 380,
+      "pct": 0.8085
+    },
+    {
+      "label": "VIP（含 Speaker）",
+      "value": 79,
+      "pct": 0.1681
+    },
+    {
+      "label": "媒体",
+      "value": 11,
+      "pct": 0.0234
+    }
+  ],
+  "zones": [
+    {
+      "zone": "其他/市场部",
+      "reg": 804,
+      "att": 214,
+      "rate": 0.2662,
+      "invited": 804
+    },
+    {
+      "zone": "华东1",
+      "reg": 95,
+      "att": 38,
+      "rate": 0.4,
+      "invited": 95
+    },
+    {
+      "zone": "华东2",
+      "reg": 52,
+      "att": 28,
+      "rate": 0.5385,
+      "invited": 52
+    },
+    {
+      "zone": "华北",
+      "reg": 46,
+      "att": 12,
+      "rate": 0.2609,
+      "invited": 46
+    },
+    {
+      "zone": "港澳",
+      "reg": 38,
+      "att": 15,
+      "rate": 0.3947,
+      "invited": 38
+    },
+    {
+      "zone": "华南",
+      "reg": 35,
+      "att": 15,
+      "rate": 0.4286,
+      "invited": 35
+    },
+    {
+      "zone": "渠道",
+      "reg": 34,
+      "att": 14,
+      "rate": 0.4118,
+      "invited": 34
+    },
+    {
+      "zone": "营销生态",
+      "reg": 24,
+      "att": 15,
+      "rate": 0.625,
+      "invited": 24
+    }
+  ],
+  "industries": [
+    {
+      "industry": "互联网与技术",
+      "companies": 331,
+      "reg": 351,
+      "att": 86,
+      "rate": 0.245
+    },
+    {
+      "industry": "快消-食饮",
+      "companies": 102,
+      "reg": 140,
+      "att": 50,
+      "rate": 0.3571
+    },
+    {
+      "industry": "服务代理商",
+      "companies": 111,
+      "reg": 128,
+      "att": 45,
+      "rate": 0.3516
+    },
+    {
+      "industry": "金融服务",
+      "companies": 70,
+      "reg": 79,
+      "att": 15,
+      "rate": 0.1899
+    },
+    {
+      "industry": "制药和医疗保健",
+      "companies": 63,
+      "reg": 77,
+      "att": 32,
+      "rate": 0.4156
+    },
+    {
+      "industry": "其他",
+      "companies": 64,
+      "reg": 65,
+      "att": 21,
+      "rate": 0.3231
+    },
+    {
+      "industry": "消费电子",
+      "companies": 36,
+      "reg": 44,
+      "att": 17,
+      "rate": 0.3864
+    },
+    {
+      "industry": "教育服务",
+      "companies": 37,
+      "reg": 40,
+      "att": 14,
+      "rate": 0.35
+    },
+    {
+      "industry": "汽车",
+      "companies": 28,
+      "reg": 38,
+      "att": 9,
+      "rate": 0.2368
+    },
+    {
+      "industry": "零售",
+      "companies": 35,
+      "reg": 38,
+      "att": 18,
+      "rate": 0.4737
+    },
+    {
+      "industry": "休闲娱乐",
+      "companies": 22,
+      "reg": 25,
+      "att": 13,
+      "rate": 0.52
+    },
+    {
+      "industry": "餐饮",
+      "companies": 15,
+      "reg": 21,
+      "att": 3,
+      "rate": 0.1429
+    },
+    {
+      "industry": "快消-美妆日化",
+      "companies": 16,
+      "reg": 18,
+      "att": 6,
+      "rate": 0.3333
+    },
+    {
+      "industry": "家居装饰",
+      "companies": 15,
+      "reg": 16,
+      "att": 8,
+      "rate": 0.5
+    },
+    {
+      "industry": "鞋服及配饰",
+      "companies": 13,
+      "reg": 16,
+      "att": 7,
+      "rate": 0.4375
+    },
+    {
+      "industry": "高校",
+      "companies": 12,
+      "reg": 14,
+      "att": 2,
+      "rate": 0.1429
+    },
+    {
+      "industry": "房地产",
+      "companies": 9,
+      "reg": 9,
+      "att": 3,
+      "rate": 0.3333
+    },
+    {
+      "industry": "奢侈品",
+      "companies": 6,
+      "reg": 7,
+      "att": 2,
+      "rate": 0.2857
+    },
+    {
+      "industry": "电信运营商",
+      "companies": 1,
+      "reg": 1,
+      "att": 0,
+      "rate": 0.0
+    },
+    {
+      "industry": "政府机关",
+      "companies": 1,
+      "reg": 1,
+      "att": 0,
+      "rate": 0.0
+    }
+  ],
+  "positions": [
+    {
+      "position": "市场/营销部",
+      "reg": 614,
+      "att": 191,
+      "rate": 0.3111
+    },
+    {
+      "position": "IT/技术部",
+      "reg": 97,
+      "att": 33,
+      "rate": 0.3402
+    },
+    {
+      "position": "高管/创始人",
+      "reg": 86,
+      "att": 25,
+      "rate": 0.2907
+    },
+    {
+      "position": "品牌部",
+      "reg": 69,
+      "att": 33,
+      "rate": 0.4783
+    },
+    {
+      "position": "销售/商务部",
+      "reg": 58,
+      "att": 12,
+      "rate": 0.2069
+    },
+    {
+      "position": "运营部",
+      "reg": 43,
+      "att": 9,
+      "rate": 0.2093
+    },
+    {
+      "position": "行政/综合部",
+      "reg": 21,
+      "att": 9,
+      "rate": 0.4286
+    },
+    {
+      "position": "投资部",
+      "reg": 20,
+      "att": 5,
+      "rate": 0.25
+    },
+    {
+      "position": "采购部",
+      "reg": 19,
+      "att": 9,
+      "rate": 0.4737
+    },
+    {
+      "position": "产品部",
+      "reg": 16,
+      "att": 3,
+      "rate": 0.1875
+    },
+    {
+      "position": "战略部",
+      "reg": 14,
+      "att": 4,
+      "rate": 0.2857
+    },
+    {
+      "position": "数据/分析部",
+      "reg": 12,
+      "att": 3,
+      "rate": 0.25
+    },
+    {
+      "position": "客服部",
+      "reg": 9,
+      "att": 0,
+      "rate": 0.0
+    },
+    {
+      "position": "电商",
+      "reg": 6,
+      "att": 1,
+      "rate": 0.1667
+    }
+  ],
+  "companies": [
+    {
+      "company": "蒙牛乳业",
+      "reg": 10,
+      "att": 4,
+      "accountId": null,
+      "accountStatus": null
+    },
+    {
+      "company": "可口可乐",
+      "reg": 9,
+      "att": 4,
+      "accountId": null,
+      "accountStatus": null
+    },
+    {
+      "company": "上汽通用",
+      "reg": 8,
+      "att": 5,
+      "accountId": null,
+      "accountStatus": null
+    },
+    {
+      "company": "百胜咨询（上海）有限公司",
+      "reg": 6,
+      "att": 4,
+      "accountId": null,
+      "accountStatus": null
+    },
+    {
+      "company": "康师傅",
+      "reg": 5,
+      "att": 4,
+      "accountId": null,
+      "accountStatus": null
+    },
+    {
+      "company": "中国银联",
+      "reg": 5,
+      "att": 3,
+      "accountId": null,
+      "accountStatus": null
+    },
+    {
+      "company": "阳狮",
+      "reg": 5,
+      "att": 2,
+      "accountId": null,
+      "accountStatus": null
+    },
+    {
+      "company": "百度",
+      "reg": 5,
+      "att": 0,
+      "accountId": null,
+      "accountStatus": null
+    },
+    {
+      "company": "南孚",
+      "reg": 4,
+      "att": 4,
+      "accountId": null,
+      "accountStatus": null
+    },
+    {
+      "company": "益海嘉里",
+      "reg": 4,
+      "att": 3,
+      "accountId": null,
+      "accountStatus": null
+    },
+    {
+      "company": "礼来",
+      "reg": 4,
+      "att": 1,
+      "accountId": null,
+      "accountStatus": null
+    },
+    {
+      "company": "万事达",
+      "reg": 4,
+      "att": 0,
+      "accountId": null,
+      "accountStatus": null
+    },
+    {
+      "company": "燕京啤酒",
+      "reg": 4,
+      "att": 0,
+      "accountId": null,
+      "accountStatus": null
+    },
+    {
+      "company": "腾讯",
+      "reg": 4,
+      "att": 0,
+      "accountId": null,
+      "accountStatus": null
+    },
+    {
+      "company": "蒙牛",
+      "reg": 4,
+      "att": 0,
+      "accountId": null,
+      "accountStatus": null
+    },
+    {
+      "company": "Merz",
+      "reg": 3,
+      "att": 3,
+      "accountId": null,
+      "accountStatus": null
+    },
+    {
+      "company": "三福服饰有限公司",
+      "reg": 3,
+      "att": 3,
+      "accountId": null,
+      "accountStatus": null
+    },
+    {
+      "company": "东华大学",
+      "reg": 3,
+      "att": 3,
+      "accountId": null,
+      "accountStatus": null
+    },
+    {
+      "company": "东阿阿胶股份有限公司",
+      "reg": 3,
+      "att": 3,
+      "accountId": null,
+      "accountStatus": null
+    },
+    {
+      "company": "百联全渠道电子商务有限公司",
+      "reg": 3,
+      "att": 3,
+      "accountId": null,
+      "accountStatus": null
+    }
+  ],
+  "conclusions": [
+    {
+      "title": "到会率逆势提升 6.1pp",
+      "desc": "报名收口至 1,128 人（-37.4%）的同时到会 470 人，到会率 35.55% → 41.67%，邀约质量与到场把控能力实打实提升一个台阶。"
+    },
+    {
+      "title": "到会结构真实健康",
+      "desc": "嘉宾签到 81%，为到会绝对主体，VIP/Speaker 79 人、媒体 11 人，参会嘉宾结构健康。"
+    },
+    {
+      "title": "B 端高价值行业渗透成功",
+      "desc": "零售 63.2%、制药医疗 55.8%、快消食饮 47.9% 到会率领跑，大会在消费/医疗/零售类客户中已建立真实吸引力。"
+    },
+    {
+      "title": "客户资产首次可分析",
+      "desc": "行业/部门信息完整度提至 96.1%，覆盖 20 个行业、958 家企业，为明年精准邀约与 CRM 标签体系打下底座。"
+    }
+  ],
+  "reflections": [
+    {
+      "title": "金融服务是最大漏斗",
+      "desc": "报名 79 人、到会仅 20 人（25.3%），餐饮、高校同样偏低，明年须做会前 48h 二次确认与价值点前置。"
+    },
+    {
+      "title": "公域池需分层促活",
+      "desc": "自主报名 804 人占七成，到会率仅 26.6%，明显低于区域/生态直邀；扩量的正确姿势是给公域池加运营动作，而非继续放量。"
+    }
+  ],
+  "nextSteps": [
+    "把区域/生态直邀机制规模化（到会率最高的一条线）",
+    "自主报名池做分层促活 + 会前 48h 二次确认",
+    "扩量零售、休闲娱乐、家居装饰、制药医疗等高转化行业",
+    "对高管客群设计专属时段与 1v1",
+    "头部 30 家客户建立专属跟进机制"
+  ],
+  "dataNotes": [
+    "区域到会率采用「验票到场」口径：VIP/Speaker 79 人与媒体 11 人未计入区域表，故各区域到会率合计高于整场到会率。",
+    "职位分布沿用 PDF 对外口径，其中「其他 328 人」包含部门未填写的 44 条及非常规部门写法，未重算。",
+    "整场到会 470 人 = 活动行验票 + 线下纸质签到去重合计；区域表签到 351 人仅含纸质签到，差额为活动行自主验票、无区域归属。",
+    "覆盖企业数 958 家，按「总表」公司字段去重，与「企业行业明细」/958 行一致。"
+  ]
+}
