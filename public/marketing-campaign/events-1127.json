@@ -1,0 +1,75 @@
+{
+  "updated": "2026-11-27 11:30",
+  "note": "市场活动获客·线下活动数据校准（搭子君 2026-11-27）。数据已入库 marketing_campaign_leads（source_type=线下活动，共1164条），本文件供前端事件卡展示报名/签到双口径。",
+  "totals": { "events": 3, "leads": 1164 },
+  "events": [
+    {
+      "campaign": "2026AI·营销大会",
+      "eventDate": "2026-11-25",
+      "tag": "AI 原生",
+      "accent": "#7c3aed",
+      "registrations": 1128,
+      "signedOnsite": 470,
+      "signedRate": 41.7,
+      "signedNote": "线下实际到会嘉宾总数470（含VIP 79、媒体 11、纸质签到）",
+      "companies": 958,
+      "leads": 1121,
+      "labeled": 173,
+      "blank": 948,
+      "products": [
+        { "value": "AI/大模型", "count": 135 },
+        { "value": "种草/DOMO", "count": 130 },
+        { "value": "GEO", "count": 104 },
+        { "value": "出海营销", "count": 48 }
+      ],
+      "industryTop": [
+        { "value": "互联网/科技", "count": 343 },
+        { "value": "其他", "count": 127 },
+        { "value": "食品饮料", "count": 105 }
+      ],
+      "monthSpan": "2026-10 ~ 2026-11",
+      "note": "报名1128（活动行已签到24 + 线下纸质签到·复盘表验票去重355；线下实际到会470含未在报名表登记的VIP/媒体/现场嘉宾）"
+    },
+    {
+      "campaign": "2026媒介力学论坛",
+      "eventDate": "2026-07 ~ 2026-09",
+      "tag": "存量",
+      "accent": "#2563eb",
+      "registrations": null,
+      "signedOnsite": null,
+      "leads": 43,
+      "labeled": 3,
+      "blank": 40,
+      "products": [
+        { "value": "GEO", "count": 1 },
+        { "value": "消费者洞察", "count": 1 },
+        { "value": "种草/DOMO", "count": 1 }
+      ],
+      "industryTop": [
+        { "value": "美妆个护", "count": 17 },
+        { "value": "食品饮料", "count": 10 },
+        { "value": "医药健康", "count": 6 }
+      ],
+      "monthSpan": "2026-07 ~ 2026-09",
+      "note": "广州场 2026-09-03 广州卓美亚酒店，15位分享嘉宾；线索=论坛登记留资43条（广东省39条）"
+    },
+    {
+      "campaign": "深圳展会20260804",
+      "eventDate": "2026-08",
+      "tag": "",
+      "accent": "#2563eb",
+      "registrations": null,
+      "signedOnsite": null,
+      "leads": 2,
+      "labeled": 2,
+      "blank": 0,
+      "products": [ { "value": "GEO", "count": 2 } ],
+      "industryTop": [
+        { "value": "代理商/服务商", "count": 1 },
+        { "value": "消费电子/家电", "count": 1 }
+      ],
+      "monthSpan": "2026-08",
+      "note": ""
+    }
+  ]
+}
