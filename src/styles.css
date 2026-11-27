@@ -1132,3 +1132,13 @@ tr:hover td{background:rgba(255,255,255,.02)}
 .ev-notes{padding:12px 20px 18px;display:flex;flex-direction:column;gap:9px}
 .ev-note{position:relative;padding-left:16px;font-size:12px;color:var(--mc-ink3);line-height:1.7}
 .ev-note-dot{position:absolute;left:0;top:7px;width:5px;height:5px;border-radius:50%;background:#64748b}
+
+/* ===== 复盘页：内嵌完整报告 ===== */
+.ev-actions{display:flex;gap:8px;flex-wrap:wrap}
+.ev-btn{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:8px 14px;border-radius:9px;border:1px solid var(--mc-line);background:rgba(148,163,184,.1);color:var(--mc-ink2);text-decoration:none;transition:.15s;white-space:nowrap}
+.ev-btn:hover{background:rgba(148,163,184,.18);color:var(--mc-ink)}
+.ev-btn.primary{background:rgba(37,99,235,.18);border-color:rgba(59,130,246,.42);color:#93c5fd}
+.ev-btn.primary:hover{background:rgba(37,99,235,.3)}
+.ev-embed-wrap{padding:0 16px 16px}
+.ev-embed{width:100%;height:calc(100vh - 260px);min-height:560px;border:1px solid var(--mc-line);border-radius:12px;background:#fff}
+@media(max-width:900px){.ev-embed{height:70vh;min-height:420px}}

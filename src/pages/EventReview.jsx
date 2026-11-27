@@ -165,7 +165,6 @@ export default function EventReview() {
   if (!data) return <div style={{ textAlign: 'center', padding: 60, color: 'var(--text-muted)' }}>⏳ 加载复盘数据...</div>;
 
   const { event, kpi, attendComposition, zones, industries, positions, companies, conclusions, reflections, nextSteps, dataNotes } = data;
-
   const zoneItems = zones.map(z => ({ value: z.zone, count: z.att, extra: `报名 ${fmt(z.reg)}` }));
   const industryItems = industries.slice(0, 12).map(z => ({ value: z.industry, count: z.att, extra: `${fmt(z.companies)} 家 · ${pct(z.rate)}` }));
   const positionItems = positions.slice(0, 14).map(z => ({ value: z.position, count: z.att, extra: `报名 ${fmt(z.reg)}` }));
@@ -212,6 +211,29 @@ export default function EventReview() {
           <div className="reg-kpi-label">覆盖企业 / 行业</div>
           <div className="reg-kpi-num">{fmt(kpi.companies)}<span className="reg-kpi-unit">家</span></div>
           <div className="reg-kpi-foot">{kpi.industries} 个行业 · VIP {kpi.vip} 人 · 媒体 {kpi.media} 人</div>
+        </div>
+      </div>
+
+      {/* 完整复盘报告入口 */}
+      <div className="mc-card">
+        <div className="mc-card-head">
+          <div>
+            <h3>完整版阶段性复盘报告</h3>
+            <p className="mc-sub">
+              大会概况 / 来宾分析 / 线索与商机·展位 / 调研与现场反馈 / 传播表现 / 后续安排 · 编制版本 2026.11.27
+            </p>
+          </div>
+          <div className="ev-actions">
+            <a className="ev-btn primary" href="/marketing-campaign/summary-report.html?embed=1" target="_blank" rel="noopener">在系统内打开</a>
+            <a className="ev-btn" href="/marketing-campaign/summary-report.html" target="_blank" rel="noopener">全屏阅读 / 打印 PDF</a>
+          </div>
+        </div>
+        <div className="ev-foot" style={{ paddingTop: 0 }}>
+          页面内嵌展示为同源 iframe，登录状态下可直接查看；打印/导出 PDF 用「全屏阅读」进入后点右上角按钮。
+        </div>
+        <div className="ev-embed-wrap">
+          <iframe className="ev-embed" title="2026 AI·营销大会阶段性复盘报告"
+            src="/marketing-campaign/summary-report.html?embed=1" loading="lazy" />
         </div>
       </div>
 
