@@ -38,6 +38,9 @@ export default function Sidebar() {
           <NavLink to="/marketing-campaign/registration" className={navItemClass} data-page="marketing-registration">
             <span className="icon">🎯</span>营销大会报名看板
           </NavLink>
+          <NavLink to="/marketing-campaign/event-review" className={navItemClass} data-page="marketing-event-review">
+            <span className="icon">📈</span>营销大会复盘
+          </NavLink>
         </div>
         <div className="nav-section">
           <div className="nav-section-title">数据管理</div>

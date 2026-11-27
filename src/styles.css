@@ -1106,3 +1106,29 @@ tr:hover td{background:rgba(255,255,255,.02)}
 .reg-todo-item.ok{border-left-color:#10b981;background:rgba(16,185,129,.08);color:#6ee7b7}
 @media(max-width:1200px){.reg-grid2{grid-template-columns:1fr}}
 @media(max-width:900px){.reg-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ===== 大会复盘页（EventReview）===== */
+.ev-num{text-align:right;font-variant-numeric:tabular-nums}
+.ev-table{padding:0 8px 12px}
+.ev-ratebar{display:block;height:8px;border-radius:5px;background:rgba(148,163,184,.14);overflow:hidden}
+.ev-ratebar>i{display:block;height:100%;border-radius:5px}
+.ev-foot{padding:10px 20px 14px;font-size:11.5px;color:var(--mc-ink3);line-height:1.6}
+.ev-stack{display:flex;height:26px;border-radius:8px;overflow:hidden;background:rgba(148,163,184,.12)}
+.ev-stack-seg{height:100%;min-width:3px}
+.ev-legend{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.ev-legend-item{display:flex;align-items:center;gap:10px;font-size:12.5px}
+.ev-legend-item i{width:10px;height:10px;border-radius:3px;flex:none}
+.ev-legend-l{color:var(--mc-ink2);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev-legend-v{color:var(--mc-ink);font-variant-numeric:tabular-nums}
+.ev-legend-p{color:var(--mc-ink3);width:56px;text-align:right;font-variant-numeric:tabular-nums}
+.ev-points{padding:12px 20px 18px;display:flex;flex-direction:column;gap:10px}
+.ev-point{border-left:3px solid #64748b;background:rgba(148,163,184,.07);border-radius:9px;padding:11px 14px}
+.ev-point.ok{border-left-color:#10b981;background:rgba(16,185,129,.07)}
+.ev-point.warn{border-left-color:#f59e0b;background:rgba(245,158,11,.07)}
+.ev-point-t{font-size:13px;font-weight:700;color:var(--mc-ink);margin-bottom:5px}
+.ev-point-d{font-size:12.5px;color:var(--mc-ink2);line-height:1.65}
+.ev-step{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:var(--mc-ink2);line-height:1.6}
+.ev-step-no{flex:none;width:20px;height:20px;border-radius:50%;background:rgba(37,99,235,.18);color:#93c5fd;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.ev-notes{padding:12px 20px 18px;display:flex;flex-direction:column;gap:9px}
+.ev-note{position:relative;padding-left:16px;font-size:12px;color:var(--mc-ink3);line-height:1.7}
+.ev-note-dot{position:absolute;left:0;top:7px;width:5px;height:5px;border-radius:50%;background:#64748b}
