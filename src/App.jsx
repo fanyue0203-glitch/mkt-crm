@@ -23,6 +23,7 @@ import CeoCustomers from './pages/CeoCustomers.jsx';
 import ImportPage from './pages/ImportPage.jsx';
 import MarketingCampaign, { MarketingLeads, MarketingLeadDetail, MarketingInsight, MarketingEventLeads } from './pages/MarketingCampaign.jsx';
 import MarketingRegDashboard from './pages/MarketingRegDashboard.jsx';
+import EventReview from './pages/EventReview.jsx';
 
 
 // ===== 登录守卫（2026-11-17）：未登录一律跳到 /login =====
@@ -98,6 +99,7 @@ export default function App() {
             <Route path="/marketing-campaign/leads/:id" element={<MarketingLeadDetail />} />
             <Route path="/marketing-campaign/insight" element={<MarketingInsight />} />
             <Route path="/marketing-campaign/registration" element={<MarketingRegDashboard />} />
+            <Route path="/marketing-campaign/event-review" element={<EventReview />} />
             <Route path="/funnel" element={<Funnel />} />
             <Route path="/import" element={<ImportPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
