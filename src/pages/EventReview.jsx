@@ -10,7 +10,7 @@ const SOURCES = ['/event-review/2026ai.json'];
 const DATA_SOURCE = {
   regLine: '活动行导出 · 截至 2026-11-27 11:30',
   attLine: '纸质签到表 + VIP/媒体名单 · 截至 2026-11-25 现场',
-  nonCrm: '本页数据源：活动行导出 + 纸质签到表 + VIP/媒体名单，未与 CRM 打通，不代表商机。',
+  // 口径提示已按永春 2026-11-29 要求下线（首页口径不再强调「未与 CRM 打通/不代表商机」）
 };
 
 // ===== 四层漏斗：留资 / 到场 / 现场互动 / 商机（不跨层换算）=====
@@ -267,9 +267,6 @@ export default function EventReview() {
           <h2>{event.title}</h2>
           <p className="mc-sub">
             {event.sub} · {event.date} · {event.owner}
-          </p>
-          <p className="mc-sub" style={{ marginTop: 8, color: '#93c5fd' }}>
-            {DATA_SOURCE.nonCrm}
           </p>
         </div>
         <div className="reg-countdown">
