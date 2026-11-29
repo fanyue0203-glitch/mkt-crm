@@ -175,7 +175,6 @@ function EventsSection({ data, nav }) {
         <div>
           <h3>🎫 活动获客 <span className="mc-info" title="仅统计「线下活动」来源，按市场活动名称拆分">ⓘ</span></h3>
           <p className="mc-sub">线下活动维度总览 · 点击任一活动进入该活动数据原表（带筛选与搜索）</p>
-          <p className="mc-sub" style={{ color: '#fbbf24' }}>⚠️ 「活动留资」仅为活动报名/签到留资，<b>不等同于转化线索</b>；线索指已标注产品需求或已确认的记录。</p>
         </div>
         <div className="mc-head-actions">
           <span className="mc-ev-foot" style={{ padding: 0 }}>共 <b>{events.length}</b> 场活动 / <b>{data.total}</b> 条线索</span>
@@ -200,12 +199,7 @@ function EventsSection({ data, nav }) {
               </div>
               <div className={'mc-ev-cnt' + (isSpot ? ' is-alert' : '')}>
                 <b>{e.count}</b>
-                <span>条记录{isSpot ? ' · 最新' : ''}</span>
-                {e.regOnly > 0 && (
-                  <span className="mc-ev-split" title="活动留资仅代表报名留资，不等同于转化线索">
-                    线索 {e.leadType} · 活动留资 {e.regOnly}
-                  </span>
-                )}
+                <span>条获客{isSpot ? ' · 最新' : ''}</span>
               </div>
               <div className="mc-ev-segs">
                 {e.products.slice(0, 3).map((p, i) => (
