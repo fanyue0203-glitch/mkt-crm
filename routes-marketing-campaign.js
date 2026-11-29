@@ -9,6 +9,7 @@ const TAG_DIMS = [
   { key: 'region', label: '地域大区', field: 'province', second: 'city', color: '#f59e0b', region: true },
   { key: 'month', label: '获客时段', field: 'created_date', second: null, color: '#db2777', month: true },
   { key: 'customer_type', label: '客户类型', field: 'customer_type', second: null, color: '#0891b2' },
+  { key: 'lead_type', label: '数据性质', field: 'lead_type', second: 'campaign_name', color: '#64748b' },
 ];
 
 import { readFileSync } from 'fs';
@@ -146,6 +147,8 @@ app.get('/api/marketing-campaign/leads', (req, res) => {
     if (month) rows = rows.filter(r => mclParseMonth(r.created_date) === month);
     if (registrar) rows = rows.filter(r => r.registrar === registrar);
     if (customer_type) rows = rows.filter(r => r.customer_type === customer_type);
+    if (req.query.lead_type === '线索') rows = rows.filter(r => (r.lead_type || '') === '线索');
+    if (req.query.lead_type === '留资') rows = rows.filter(r => (r.lead_type || '') !== '线索');
     if (q) {
       const s = String(q).toLowerCase();
       rows = rows.filter(r => ['company_name', 'contact_name', 'needs_text', 'campaign_name', 'phone', 'city', 'industry_raw']
@@ -342,7 +345,10 @@ function mcBase() {
     if (!ps.length) blank++;
     else { mention += ps.length; if (ps.length > 1) multi++; }
   }
-  return { rows, total: rows.length, mention, blank, multi, labeled: rows.length - blank };
+  // 数据性质：线索（有产品意向/已确认）vs 留资（仅活动报名留资，不等同线索）
+  const leadRows = rows.filter(r => (r.lead_type || '') === '线索');
+  const regRows = rows.filter(r => (r.lead_type || '') !== '线索');
+  return { rows, total: rows.length, mention, blank, multi, labeled: rows.length - blank, leadCount: leadRows.length, regOnly: regRows.length };
 }
 
 // 客户类型 55 细类 → 大类归并（PRD 附录 C）
@@ -386,7 +392,7 @@ app.get('/api/marketing-campaign/kpi', (req, res) => {
 
     res.json({
       cards: [
-        { key: 'total', label: '线索总量', value: b.total, color: 'blue', action: 'all' },
+        { key: 'total', label: '线索总量', value: b.leadCount, color: 'blue', action: 'all', sub: `另有活动留资 ${b.regOnly} 条（不等同线索）` },
         { key: 'topProduct', label: '产品需求 Top1', value: top1 ? top1[1] : 0, name: top1 ? top1[0] : '', color: 'purple', action: 'product' },
         { key: 'industries', label: '覆盖行业数', value: industries.size, sub: `Top8 覆盖 ${(top8Leads / b.total * 100).toFixed(1)}%`, color: 'cyan', action: 'tags' },
         { key: 'topIndustry', label: '行业需求 Top1', value: topInd ? topInd[1] : 0, name: topInd ? topInd[0] : '', sub: topInd ? `占全量 ${(topInd[1] / b.total * 100).toFixed(1)}%` : '', color: 'green', action: 'tags' },
@@ -633,7 +639,7 @@ app.get('/api/marketing-campaign/source-product', (req, res) => {
 // ===== 15. 活动获客（线下活动维度总览）=====
 // 按 campaign_name 聚合，每场活动一张 banner；下钻即该活动原表（复用 /leads?campaign=）
 const MC_EVENT_HIGHLIGHT = {
-  '2026AI·营销大会': { accent: '#7c3aed', tag: 'AI 原生', note: '2026-10-30 新进 200 条，Notion 报名表导入' },
+  '2026AI·营销大会': { accent: '#7c3aed', tag: 'AI 原生', note: '活动行报名 1128 条全量入库；其中仅活动留资、不等同于转化线索' },
   '2026媒介力学论坛': { accent: '#2563eb', tag: '存量', note: '2026 年 7-9 月进线' },
 };
 
@@ -658,12 +664,16 @@ app.get('/api/marketing-campaign/events', (req, res) => {
     const events = [...map.values()].map(e => {
       const hl = MC_EVENT_HIGHLIGHT[e.campaign] || {};
       const labeled = e.leads.filter(r => mcSplitProducts(r).length > 0).length;
+      const leadType = e.leads.filter(r => (r.lead_type || '') === '线索').length;
+      const regOnly = e.leads.length - leadType;
       const sortedMonths = Object.keys(e.months).sort();
       const span = sortedMonths.length ? (sortedMonths.length === 1 ? sortedMonths[0] : `${sortedMonths[0]} ~ ${sortedMonths[sortedMonths.length - 1]}`) : '—';
       return {
         campaign: e.campaign,
         count: e.leads.length,
         labeled,
+        leadType,
+        regOnly,
         blank: e.leads.length - labeled,
         products: top(e.products, 4),
         industryTop: top(e.industries, 3),

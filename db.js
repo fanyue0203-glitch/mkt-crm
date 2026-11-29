@@ -177,6 +177,7 @@ db.exec(`
     product_interest TEXT DEFAULT '',
     source_type TEXT DEFAULT '',
     customer_type TEXT DEFAULT '',
+    lead_type TEXT DEFAULT '',   -- 数据性质：线索 / 留资（留资仅活动报名留资，不等同线索）
 
     -- 系统字段
     imported_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -188,6 +189,7 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_mcl_industry_group ON marketing_campaign_leads(industry_group);
   CREATE INDEX IF NOT EXISTS idx_mcl_source_type ON marketing_campaign_leads(source_type);
   CREATE INDEX IF NOT EXISTS idx_mcl_campaign_name ON marketing_campaign_leads(campaign_name);
+  CREATE INDEX IF NOT EXISTS idx_mcl_lead_type ON marketing_campaign_leads(lead_type);
   CREATE INDEX IF NOT EXISTS idx_mcl_province ON marketing_campaign_leads(province);
   CREATE INDEX IF NOT EXISTS idx_mcl_created_date ON marketing_campaign_leads(created_date);
 
