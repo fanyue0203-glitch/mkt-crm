@@ -1492,7 +1492,8 @@ app.get('/api/sdr/dashboard', (req, res) => {
   }, {inbound:0,valid:0,transferred:0,claimed:0,deals:0,won:0});
   
   // 加leads增量（10月+）
-  const leadsExtra = leadsMonthly.reduce((acc, m) => {
+  // 基线表有的月份一律以基线为准，基线缺的月份由 leads 实时补（避免与 kpiBase 双算）
+  const leadsExtra = leadsMonthly.filter(m => !baseMonths.has(m.month)).reduce((acc, m) => {
     acc.inbound += m.leads_inbound;
     acc.transferred += m.leads_transferred;
     acc.claimed += m.leads_claimed;
