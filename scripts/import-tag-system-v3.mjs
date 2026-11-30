@@ -11,6 +11,8 @@ const db = new Database(dbPath);
 db.pragma('journal_mode = WAL');
 
 const APPLY = process.argv.includes('--apply');
+// 回填是唯一会写已有行的动作，必须显式加 --backfill 才执行；默认只建表+字典+空列
+const BACKFILL = process.argv.includes('--backfill');
 
 // ============ 1. 标签字典（65条，来自「1-标签字典(全量)」）============
 const TAGS = [
@@ -102,6 +104,8 @@ const FIELD_FIX = {
     'DeepMiner':'DeepMiner','Deepminer':'DeepMiner','Dify':'Dify','dify ':'Dify','DIfy':'Dify','dify（Agent定制）':'Dify',
     '待确认':'待确认','待分析师分析':'待确认','待确认（单一模块）':'待确认',
     'OCTO':'Octo','Octo':'Octo','Octo/企业AI':'Octo','Octo智能体平台':'Octo',
+    // 2026-11-30 补：AIGC 归字典标准值，AdEff 是广告监测旧名（大小写两种写法都收）
+    'AIGC':'AIGC','aigc':'AIGC','AdEff':'广告监测','adeff':'广告监测','ADEFF':'广告监测',
   },
   team: {
     '华东1区':'华东1区','华东一区':'华东1区','华东1':'华东1区','华东1-销售二组':'华东1区','华东1-销售一组':'华东1区','华东1区线索池':'华东1区',
@@ -343,6 +347,12 @@ const tx = db.transaction(() => {
   // 5. 回填 leads 派生列
   const leads = db.prepare('SELECT id, product, team, source_channel, source_detail, status, transfer_date FROM leads').all();
   // 派生列是缓存，不是人工编辑，不刷 updated_at（避免打乱 CRM「最近修改」排序）
+  // 回填需要在 APPLY 之外显式加 --backfill
+  if (!BACKFILL) {
+    console.log('[apply] 仅建表+字典+空列（未回填）。如需回填已有行，追加 --backfill');
+    return { tags: TAGS.length, dict: Object.values(FIELD_FIX).reduce((s, m) => s + Object.keys(m).length, 0), acq: CH2.length, backfill: false };
+  }
+
   const upLead = db.prepare(`UPDATE leads SET product_std=?, team_std=?, source_l1=?, source_l2=?, source_l3=?, channel_attr=? WHERE id=?`);
   const aiKw = /AI|豆包|deepseek|豆包搜索|千问|元宝|kimi|chatgpt|文心|智谱|清言|大模型/i;
   let nLead = 0;

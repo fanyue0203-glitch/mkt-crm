@@ -17,6 +17,12 @@ const STATUS_COLOR = {
   '❌待清洗': '#dc2626', '❌脏数据': '#dc2626', '❌几乎空置': '#dc2626', '❌空置': '#dc2626', '❌完全空置': '#dc2626', '❌需结构化': '#dc2626',
   '➕需新增字段': '#2563eb', '➕需新增计算': '#2563eb', '➕需拆字段': '#2563eb',
 };
+// 覆盖率展示：派生列全为空说明还没回填，显示「待回填」而不是 0%（避免被误读为标签失效）
+const pctText = (hit, total) => {
+  if (!total) return '—';
+  if (!hit) return '待回填';
+  return `${(hit / total * 100).toFixed(0)}%`;
+};
 const statusColor = s => STATUS_COLOR[s] || (String(s).startsWith('❌') ? '#dc2626' : String(s).startsWith('➕') ? '#2563eb' : String(s).startsWith('⚠') ? '#d97706' : '#059669');
 
 const card = { background: '#fff', borderRadius: 12, padding: 18, boxShadow: '0 1px 3px rgba(0,0,0,.07)', marginBottom: 16 };
@@ -63,9 +69,9 @@ function OverviewTab() {
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
         <Kpi label="标签字典" value={d.tagCount} sub={`${d.dictRules} 条取值映射规则`} />
         <Kpi label="线索总量" value={fmtNum(d.leads.total)} sub="leads 表" />
-        <Kpi label="产品标准化覆盖" value={`${(d.leads.product / d.leads.total * 100).toFixed(0)}%`} sub={`${d.leads.product} / ${d.leads.total}`} color="#7c3aed" />
-        <Kpi label="团队标准化覆盖" value={`${(d.leads.team / d.leads.total * 100).toFixed(0)}%`} sub={`${d.leads.team} / ${d.leads.total}`} color="#0891b2" />
-        <Kpi label="渠道分类覆盖" value={`${(d.leads.source / d.leads.total * 100).toFixed(0)}%`} sub={`AI平台 ${d.aiClients} 条`} color="#059669" />
+        <Kpi label="产品标准化覆盖" value={pctText(d.leads.product, d.leads.total)} sub={`${d.leads.product} / ${d.leads.total}`} color="#7c3aed" />
+        <Kpi label="团队标准化覆盖" value={pctText(d.leads.team, d.leads.total)} sub={`${d.leads.team} / ${d.leads.total}`} color="#0891b2" />
+        <Kpi label="渠道分类覆盖" value={pctText(d.leads.source, d.leads.total)} sub={`AI平台 ${d.aiClients} 条`} color="#059669" />
       </div>
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
         <div style={{ ...card, flex: 1, minWidth: 260 }}>
