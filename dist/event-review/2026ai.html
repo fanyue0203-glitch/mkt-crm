@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>2026 AI营销大会 RSVP 复盘报告</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+@page{size:1280px 720px;margin:0}
+:root{--blue:#0044FF;--navy:#0A1A33;--red:#FF0000;--yellow:#FFD700;--gray:#6B7C99;--line:#DCE3EF}
+body{font-family:"PingFang SC","Microsoft YaHei","Helvetica Neue",sans-serif;background:#E8EDF5;color:#0A1A33;-webkit-font-smoothing:antialiased}
+.slide{width:1280px;height:720px;margin:0 auto;background:#fff;position:relative;overflow:hidden;page-break-after:always}
+.slide:last-child{page-break-after:auto}
+.pad{padding:42px 58px 38px;height:100%;display:flex;flex-direction:column;position:relative;z-index:3}
+
+/* 页头 */
+.hd{display:flex;align-items:flex-end;justify-content:space-between;padding-bottom:9px;border-bottom:3px solid #0A1A33;position:relative}
+.hd::after{content:"";position:absolute;left:0;bottom:-3px;width:86px;height:3px;background:#0044FF}
+.hd h2{font-size:25px;font-weight:900;color:#0A1A33;letter-spacing:-.4px}
+.hd .r{font-size:11.5px;color:#8A9AB5;font-weight:800;letter-spacing:1.2px}
+
+/* 封面 */
+.cover{background:#0A1A33;color:#fff}
+.cover .bg{position:absolute;inset:0;z-index:1}
+.cover .inner{position:relative;z-index:5;padding:0 88px;height:100%;display:flex;flex-direction:column;justify-content:center}
+.cover .tag{font-size:12.5px;font-weight:900;letter-spacing:6px;color:#FFD700;margin-bottom:20px}
+.cover h1{font-size:60px;font-weight:900;letter-spacing:-2px;line-height:1.14}
+.cover h1 .w{color:#FFD700}
+.cover .line{width:70px;height:5px;background:#0044FF;margin:24px 0}
+.cover .sub{font-size:18px;color:#9FB4D4;font-weight:600}
+.cover .stats{display:flex;gap:0;margin-top:44px}
+.cover .stats .cell{padding-right:46px;margin-right:46px;border-right:1px solid rgba(255,255,255,.16)}
+.cover .stats .cell:last-child{border:none;margin:0;padding:0}
+.cover .stats .l{font-size:11.5px;color:#7F97BD;font-weight:800;letter-spacing:1.4px;margin-bottom:9px}
+.cover .stats .v{font-size:40px;font-weight:900;letter-spacing:-2px;line-height:1}
+.cover .stats .v em{font-size:15px;font-style:normal;color:#9FB4D4;font-weight:800;margin-left:4px;letter-spacing:0}
+.cover .stats .cell.a .v{color:#FFD700}
+.cover .stats .cell.b .v{color:#00E0B8}
+.cover .foot{position:absolute;left:88px;bottom:42px;font-size:12.5px;color:#6E88AE;font-weight:800;letter-spacing:4px;z-index:5}
+
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:20px}
+.kpi{background:#F6F8FC;padding:20px 20px 18px;border-top:3px solid #0A1A33;position:relative}
+.kpi.b{border-top-color:#0044FF}.kpi.g{border-top-color:#00A87E}.kpi.y{border-top-color:#E0B400}
+.kpi .l{font-size:12px;color:#6B7C99;font-weight:800;margin-bottom:9px}
+.kpi .v{font-size:35px;font-weight:900;color:#0A1A33;letter-spacing:-1.8px;line-height:1}
+.kpi .v em{font-size:13.5px;font-style:normal;color:#8A9AB5;font-weight:800;margin-left:3px;letter-spacing:0}
+.kpi .d{font-size:11.5px;font-weight:800;margin-top:9px;color:#8A9AB5}
+
+/* 同比 */
+.yoy{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.yc{border:1px solid #DCE3EF;padding:15px 22px;position:relative}
+.yc.now{border:2px solid #0044FF;background:#F5F8FF}
+.yc .yhtag{position:absolute;top:0;right:0;background:#8A9AB5;color:#fff;font-size:10px;font-weight:900;padding:4px 10px;letter-spacing:1px}
+.yc.now .yhtag{background:#0044FF}
+.yc .yh{font-size:13px;font-weight:900;color:#6B7C99;margin-bottom:13px}
+.yc.now .yh{color:#0A1A33}
+.yc .row{display:flex;gap:24px}
+.yc .row>div{flex:1}
+.yc .yl{font-size:10.5px;color:#8A9AB5;font-weight:800;margin-bottom:4px}
+.yc .yv{font-size:25px;font-weight:900;color:#0A1A33;letter-spacing:-1px}
+.yc.now .yv{color:#0044FF}
+.hlbox{background:#0A1A33;padding:14px 24px;margin-top:13px;display:flex;align-items:center;gap:34px;color:#fff}
+.hlbox .h{font-size:12.5px;font-weight:900;white-space:nowrap;letter-spacing:.5px;color:#FFD700}
+.hlbox .it .a{font-size:10.5px;color:#8AA0C4;font-weight:800;margin-bottom:3px}
+.hlbox .it .b{font-size:21px;font-weight:900;letter-spacing:-.6px;color:#fff}
+.hlbox .it .b em{font-size:12px;font-style:normal;color:#00E0B8;margin-left:5px;font-weight:900}
+
+/* 洞察条 */
+.insight{background:#F2F6FF;border-left:4px solid #0044FF;padding:13px 18px;font-size:12.8px;line-height:1.72;color:#22375C;font-weight:600;margin-top:13px}
+.insight b{color:#0044FF;font-weight:900}
+.insight.g{background:#EDFAF5;border-left-color:#00A87E}.insight.g b{color:#00875F}
+.insight.y{background:#FFFBF0;border-left-color:#E0B400}.insight.y b{color:#9A7A00}
+
+/* 横向条 */
+.hbars{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;padding-top:8px}
+.hrow{display:flex;align-items:center;gap:14px}
+.hname{width:142px;font-size:12.5px;font-weight:800;color:#22375C;text-align:right;flex-shrink:0}
+.hstack{flex:1;display:flex;flex-direction:column;gap:3px}
+.hbar{height:15px;position:relative;display:flex;align-items:center}
+.hbar.b1{background:#0A1A33}
+.hbar.b2{background:#0044FF}
+.bnum{position:absolute;right:-40px;font-size:11.5px;font-weight:900;color:#3A5070}
+.hrate{width:58px;font-size:12.5px;font-weight:900;color:#0A1A33;text-align:right;flex-shrink:0;padding-right:6px}
+.legend{display:flex;gap:22px;justify-content:center;font-size:11.5px;font-weight:800;color:#6B7C99;margin-bottom:4px}
+.legend i{display:inline-block;width:11px;height:11px;margin-right:6px;vertical-align:-1px}
+
+/* 竖柱 */
+.vwrap{display:grid;grid-template-columns:1fr 1fr;gap:32px;flex:1;padding-top:10px}
+.vgroup{display:flex;flex-direction:column}
+.vgh{font-size:13.5px;font-weight:900;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.vgh.g{color:#00875F}.vgh.r{color:#D02A2A}
+.vcols{flex:1;display:flex;align-items:flex-end;gap:13px}
+.vcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.vval{font-size:13.5px;font-weight:900;margin-bottom:6px}
+.vval.g{color:#00875F}.vval.r{color:#D02A2A}
+.vbar-wrap{width:100%;height:200px;display:flex;align-items:flex-end}
+.vbar{width:100%}
+.vbar.g{background:#00A87E}
+.vbar.r{background:#FF0000}
+.vname{font-size:11.8px;font-weight:800;color:#22375C;margin-top:9px;text-align:center;line-height:1.3;min-height:30px}
+.vsub{font-size:10.2px;color:#8A9AB5;font-weight:700;margin-top:1px}
+
+/* 表格 */
+.tblwrap{display:grid;grid-template-columns:1fr 1fr;gap:34px;flex:1;padding-top:16px}
+.tbl-h{font-size:13.5px;font-weight:900;margin-bottom:11px}
+table.tbl{width:100%;border-collapse:collapse;font-size:12.8px}
+table.tbl th{background:#0A1A33;color:#fff;font-weight:800;padding:8px;font-size:11.5px}
+table.tbl td{padding:8px;text-align:center;border-bottom:1px solid #E4EAF4;font-weight:800;color:#22375C}
+table.tbl td.rk{color:#8A9AB5}
+table.tbl td.nm{text-align:left;color:#0A1A33;max-width:175px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.tbl td.hl{color:#0044FF;font-weight:900}
+table.tbl td.rt{color:#00875F;font-weight:900}
+table.tbl tr:nth-child(even){background:#F8FAFE}
+
+/* 发现卡 */
+.finds{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;flex:1;align-content:center;padding-top:8px}
+.find{background:#F7F9FD;padding:14px 18px;border-left:4px solid #0A1A33}
+.find.g{border-left-color:#00A87E;background:#F4FBF8}
+.find.b{border-left-color:#0044FF;background:#F4F7FF}
+.find.y{border-left-color:#E0B400;background:#FFFCF3}
+.find .ft{font-size:13px;font-weight:900;color:#0A1A33;margin-bottom:6px}
+.find .fd{font-size:11.8px;line-height:1.62;color:#54688A;font-weight:600}
+.find .fd b{color:#0044FF;font-weight:900}
+.find.g .fd b{color:#00875F}
+.find.y .fd b{color:#9A7A00}
+
+/* 环形 */
+.donut-wrap{display:grid;grid-template-columns:330px 1fr;gap:44px;flex:1;align-items:center}
+.donut{position:relative;width:296px;height:296px;margin:0 auto}
+.donut svg{transform:rotate(-90deg)}
+.donut .ctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.donut .ctr .a{font-size:42px;font-weight:900;color:#0A1A33;letter-spacing:-2px}
+.donut .ctr .b{font-size:11.5px;color:#8A9AB5;font-weight:800;margin-top:5px;letter-spacing:1px}
+.donut .ctr .c{font-size:11px;color:#0044FF;font-weight:900;margin-top:6px;background:#EEF3FF;padding:3px 9px}
+.dleg{display:flex;flex-direction:column;gap:11px}
+.dleg .di{display:flex;align-items:center;gap:12px;background:#F7F9FD;padding:11px 16px}
+.dleg .dot{width:11px;height:11px;flex-shrink:0}
+.dleg .dn{flex:1;font-size:12.5px;font-weight:800;color:#22375C}
+.dleg .dv{font-size:15.5px;font-weight:900;color:#0A1A33}
+.dleg .dp{font-size:11.5px;color:#8A9AB5;font-weight:800;width:58px;text-align:right}
+
+/* 尾页 */
+.end{background:#0A1A33;color:#fff;overflow:hidden}
+.end .bg{position:absolute;inset:0;z-index:1}
+.end .inner{position:relative;z-index:5;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.end h1{font-size:132px;font-weight:900;letter-spacing:-7px;line-height:1;color:#FFD700}
+.end .rule{width:120px;height:6px;background:#FF0000;margin:40px 0 34px}
+.end .s{font-size:23px;color:#FFFFFF;font-weight:800;letter-spacing:.5px}
+.end .s em{font-style:normal;color:#00E0B8;font-weight:900}
+.end .d{position:absolute;left:0;right:0;bottom:44px;font-size:15px;color:#88A0C6;font-weight:800;letter-spacing:8px}
+</style></head><body>
+
+<!-- 1 封面 -->
+<div class="slide cover">
+  <svg class="bg" width="1280" height="720" viewBox="0 0 1280 720">
+    <rect x="0" y="0" width="1280" height="720" fill="#0A1A33"/>
+    <polygon points="640,720 1280,720 1280,120" fill="#0044FF" opacity=".92"/>
+    <polygon points="700,720 860,720 1280,300 1280,205" fill="#FFD700" opacity=".95"/>
+    <polygon points="1080,0 1280,0 1280,210" fill="#FF0000" opacity=".88"/>
+    <polygon points="1280,420 1280,560 1090,560" fill="#FF0000" opacity=".6"/>
+  </svg>
+  <div class="inner">
+    <div class="tag">AI MARKETING CONFERENCE 2026</div>
+    <h1>2026 AI 营销大会<br><span class="w">RSVP 复盘报告</span></h1>
+    <div class="line"></div>
+    <div class="stats">
+      <div class="cell"><div class="l">报名人数</div><div class="v">1,128<em>人</em></div></div>
+      <div class="cell a"><div class="l">到会人数</div><div class="v">470<em>人</em></div></div>
+      <div class="cell b"><div class="l">到会率</div><div class="v">41.7%</div></div>
+    </div>
+  </div>
+  <div class="foot">明 略 科 技 · 市 场 部</div>
+</div>
+
+<!-- 2 核心数据概览 -->
+<div class="slide"><div class="pad">
+  <div class="hd"><h2>核心数据概览 · 同比 2025</h2><div class="r">DATA OVERVIEW · 2026.11.25</div></div>
+  <div class="yoy">
+    <div class="yc"><div class="yhtag">2025</div><div class="yh">2025 年大会</div><div class="row">
+      <div><div class="yl">报名人数</div><div class="yv">1,803</div></div>
+      <div><div class="yl">到会人数</div><div class="yv">641</div></div>
+      <div><div class="yl">到会率</div><div class="yv">35.55%</div></div>
+    </div></div>
+    <div class="yc now"><div class="yhtag">2026</div><div class="yh">2026 年大会（本届）</div><div class="row">
+      <div><div class="yl">报名人数</div><div class="yv">1,128</div></div>
+      <div><div class="yl">到会人数</div><div class="yv">470</div></div>
+      <div><div class="yl">到会率</div><div class="yv">41.67%</div></div>
+    </div></div>
+  </div>
+  <div class="hlbox">
+    <div class="h">本届亮点</div>
+    <div class="it"><div class="a">到会率提升</div><div class="b">+6.1<em>pp</em></div></div>
+    <div class="it"><div class="a">到会人数占比</div><div class="b">41.67%</div></div>
+    <div class="it"><div class="a">行业 / 企业覆盖</div><div class="b">20 类 / 958 家</div></div>
+    <div class="it"><div class="a">数据完整度</div><div class="b">96.1%</div></div>
+    <div class="it"><div class="a">归属邀约到会</div><div class="b">324 人</div></div>
+  </div>
+  <div class="kpis">
+    <div class="kpi b"><div class="l">报名人数</div><div class="v">1,128<em>人</em></div><div class="d">主动收口，聚焦高意向</div></div>
+    <div class="kpi g"><div class="l">到会人数</div><div class="v">470<em>人</em></div><div class="d">嘉宾 380 + VIP 79 + 媒体 11</div></div>
+    <div class="kpi y"><div class="l">到会率</div><div class="v">41.7%</div><div class="d">2025 为 35.55%，+6.1pp</div></div>
+    <div class="kpi"><div class="l">覆盖企业</div><div class="v">958<em>家</em></div><div class="d">20 个标准行业</div></div>
+  </div>
+  <div class="insight g">本届最硬的成绩在<b>转化质量</b>：报名量主动收口至 1,128 人（同比 -37.4%）的前提下，到会 <b>470 人</b>，到会率从 35.55% 提升至 <b>41.67%（+6.1pp）</b>；同时行业/部门信息完整度从 73% 提升至 <b>96.1%</b>，客户资产首次具备可分析、可复用条件。</div>
+</div></div>
+
+<!-- 3 到会率分析 -->
+<div class="slide"><div class="pad">
+  <div class="hd"><h2>到会率分析与构成说明</h2><div class="r">470 / 1,128 = 41.67%</div></div>
+  <div class="donut-wrap">
+    <div class="donut">
+      <svg width="296" height="296" viewBox="0 0 296 296">
+        <circle cx="148" cy="148" r="118" fill="none" stroke="#E7ECF6" stroke-width="44"/>
+        <circle cx="148" cy="148" r="118" fill="none" stroke="#0044FF" stroke-width="44"
+          stroke-dasharray="309 741"/>
+      </svg>
+      <div class="ctr"><div class="a">41.7%</div><div class="b">整场到会率</div><div class="c">较 2025 +6.1pp</div></div>
+    </div>
+    <div class="dleg">
+      <div class="di"><span class="dot" style="background:#0044FF"></span><span class="dn">嘉宾签到（活动行 + 现场）</span><span class="dv">380 人</span><span class="dp">80.9%</span></div>
+      <div class="di"><span class="dot" style="background:#FFD700"></span><span class="dn">VIP（含 Speaker）</span><span class="dv">79 人</span><span class="dp">16.8%</span></div>
+      <div class="di"><span class="dot" style="background:#FF0000"></span><span class="dn">媒体</span><span class="dv">11 人</span><span class="dp">2.3%</span></div>
+      <div class="di" style="background:#0A1A33"><span class="dot" style="background:#00E0B8"></span><span class="dn" style="color:#fff">整场到会合计</span><span class="dv" style="color:#FFD700">470 人</span><span class="dp" style="color:#8AA0C4">100%</span></div>
+    </div>
+  </div>
+  <div class="insight y"><b>嘉宾签到占整场到会的 80.9%，到会结构健康，客户信息真实。</b></div>
+</div></div>
+
+<!-- 4 行业分布 -->
+<div class="slide"><div class="pad">
+  <div class="hd"><h2>行业分布分析 Top 10</h2><div class="r">按报名人数排序 · 含到会率</div></div>
+  <div class="legend"><span><i style="background:#0A1A33"></i>报名人数</span><span><i style="background:#0044FF"></i>到会人数</span></div>
+  <div class="hbars"><div class="hrow"><div class="hname">互联网与技术</div>
+<div class="hstack"><div class="hbar b1" style="width:100.0%"><span class="bnum">351</span></div>
+<div class="hbar b2" style="width:32.8%"><span class="bnum">115</span></div></div>
+<div class="hrate">32.8%</div></div><div class="hrow"><div class="hname">快消-食饮</div>
+<div class="hstack"><div class="hbar b1" style="width:39.9%"><span class="bnum">140</span></div>
+<div class="hbar b2" style="width:19.1%"><span class="bnum">67</span></div></div>
+<div class="hrate">47.9%</div></div><div class="hrow"><div class="hname">服务代理商</div>
+<div class="hstack"><div class="hbar b1" style="width:36.5%"><span class="bnum">128</span></div>
+<div class="hbar b2" style="width:17.1%"><span class="bnum">60</span></div></div>
+<div class="hrate">46.9%</div></div><div class="hrow"><div class="hname">金融服务</div>
+<div class="hstack"><div class="hbar b1" style="width:22.5%"><span class="bnum">79</span></div>
+<div class="hbar b2" style="width:5.7%"><span class="bnum">20</span></div></div>
+<div class="hrate">25.3%</div></div><div class="hrow"><div class="hname">制药和医疗保健</div>
+<div class="hstack"><div class="hbar b1" style="width:21.9%"><span class="bnum">77</span></div>
+<div class="hbar b2" style="width:12.3%"><span class="bnum">43</span></div></div>
+<div class="hrate">55.8%</div></div><div class="hrow"><div class="hname">其他</div>
+<div class="hstack"><div class="hbar b1" style="width:18.5%"><span class="bnum">65</span></div>
+<div class="hbar b2" style="width:8.0%"><span class="bnum">28</span></div></div>
+<div class="hrate">43.1%</div></div><div class="hrow"><div class="hname">消费电子</div>
+<div class="hstack"><div class="hbar b1" style="width:12.5%"><span class="bnum">44</span></div>
+<div class="hbar b2" style="width:6.6%"><span class="bnum">23</span></div></div>
+<div class="hrate">52.3%</div></div><div class="hrow"><div class="hname">教育服务</div>
+<div class="hstack"><div class="hbar b1" style="width:11.4%"><span class="bnum">40</span></div>
+<div class="hbar b2" style="width:5.4%"><span class="bnum">19</span></div></div>
+<div class="hrate">47.5%</div></div><div class="hrow"><div class="hname">汽车</div>
+<div class="hstack"><div class="hbar b1" style="width:10.8%"><span class="bnum">38</span></div>
+<div class="hbar b2" style="width:3.4%"><span class="bnum">12</span></div></div>
+<div class="hrate">31.6%</div></div><div class="hrow"><div class="hname">零售</div>
+<div class="hstack"><div class="hbar b1" style="width:10.8%"><span class="bnum">38</span></div>
+<div class="hbar b2" style="width:6.8%"><span class="bnum">24</span></div></div>
+<div class="hrate">63.2%</div></div></div>
+  <div class="insight">互联网与技术（351 人）、快消-食饮（140 人）、服务代理商（128 人）构成报名三大主力，Top5 行业占报名 <b>68.7%</b>。快消-食饮到会率 <b>47.9%</b>、制药医疗 <b>55.8%</b>、零售 <b>63.2%</b>，均高于互联网的 32.8%——本届大会在消费、医疗、零售类客户上的渗透质量优于技术类，<b>该行业客群正成为大会的高价值基本盘</b>。</div>
+</div></div>
+
+<!-- 5 行业到会率 -->
+<div class="slide"><div class="pad">
+  <div class="hd"><h2>行业到会率分析（报名 ≥ 10 人）</h2><div class="r">整场到会口径 · 470 人</div></div>
+  <div class="vwrap">
+    <div class="vgroup"><div class="vgh g">到会率最高行业 Top 5</div><div class="vcols"><div class="vcol"><div class="vval g">68.8%</div>
+<div class="vbar-wrap"><div class="vbar g" style="height:91.7%"></div></div>
+<div class="vname">家居装饰</div><div class="vsub">报名16</div></div><div class="vcol"><div class="vval g">68.0%</div>
+<div class="vbar-wrap"><div class="vbar g" style="height:90.7%"></div></div>
+<div class="vname">休闲娱乐</div><div class="vsub">报名25</div></div><div class="vcol"><div class="vval g">63.2%</div>
+<div class="vbar-wrap"><div class="vbar g" style="height:84.2%"></div></div>
+<div class="vname">零售</div><div class="vsub">报名38</div></div><div class="vcol"><div class="vval g">56.2%</div>
+<div class="vbar-wrap"><div class="vbar g" style="height:75.0%"></div></div>
+<div class="vname">鞋服及配饰</div><div class="vsub">报名16</div></div><div class="vcol"><div class="vval g">55.8%</div>
+<div class="vbar-wrap"><div class="vbar g" style="height:74.5%"></div></div>
+<div class="vname">制药和医疗保健</div><div class="vsub">报名77</div></div></div></div>
+    <div class="vgroup"><div class="vgh r">到会率待提升行业 Top 5</div><div class="vcols"><div class="vcol"><div class="vval r">19.0%</div>
+<div class="vbar-wrap"><div class="vbar r" style="height:25.4%"></div></div>
+<div class="vname">餐饮</div><div class="vsub">报名21</div></div><div class="vcol"><div class="vval r">21.4%</div>
+<div class="vbar-wrap"><div class="vbar r" style="height:28.6%"></div></div>
+<div class="vname">高校</div><div class="vsub">报名14</div></div><div class="vcol"><div class="vval r">25.3%</div>
+<div class="vbar-wrap"><div class="vbar r" style="height:33.8%"></div></div>
+<div class="vname">金融服务</div><div class="vsub">报名79</div></div><div class="vcol"><div class="vval r">31.6%</div>
+<div class="vbar-wrap"><div class="vbar r" style="height:42.1%"></div></div>
+<div class="vname">汽车</div><div class="vsub">报名38</div></div><div class="vcol"><div class="vval r">32.8%</div>
+<div class="vbar-wrap"><div class="vbar r" style="height:43.7%"></div></div>
+<div class="vname">互联网与技术</div><div class="vsub">报名351</div></div></div></div>
+  </div>
+  <div class="insight">家居装饰（68.8%）、休闲娱乐（68.0%）、零售（63.2%）到场转化最优，制药医疗 55.8% 也站上高位——这类客群<b>决策链路短、到场意愿强</b>，是明年比较值得加码的扩量池。反面看，餐饮（19.0%）、高校（21.4%）、金融服务（25.3%）偏低，其中金融服务报名 79 人只到 20 人，<b>需价值点前置，会前加强沟通</b>。</div>
+</div></div>
+
+<!-- 6 职位分布 -->
+<div class="slide"><div class="pad">
+  <div class="hd"><h2>职位分布分析 Top 8（含到会率）</h2><div class="r">按报名人数排序</div></div>
+  <div class="legend"><span><i style="background:#0A1A33"></i>报名人数</span><span><i style="background:#0044FF"></i>到会人数</span></div>
+  <div class="hbars"><div class="hrow"><div class="hname">其他</div>
+<div class="hstack"><div class="hbar b1" style="width:100.0%"><span class="bnum">328</span></div>
+<div class="hbar b2" style="width:46.0%"><span class="bnum">151</span></div></div>
+<div class="hrate">46.0%</div></div><div class="hrow"><div class="hname">高管/创始人</div>
+<div class="hstack"><div class="hbar b1" style="width:72.0%"><span class="bnum">236</span></div>
+<div class="hbar b2" style="width:32.6%"><span class="bnum">107</span></div></div>
+<div class="hrate">45.3%</div></div><div class="hrow"><div class="hname">经理</div>
+<div class="hstack"><div class="hbar b1" style="width:69.8%"><span class="bnum">229</span></div>
+<div class="hbar b2" style="width:44.2%"><span class="bnum">145</span></div></div>
+<div class="hrate">63.3%</div></div><div class="hrow"><div class="hname">总监</div>
+<div class="hstack"><div class="hbar b1" style="width:46.0%"><span class="bnum">151</span></div>
+<div class="hbar b2" style="width:25.6%"><span class="bnum">84</span></div></div>
+<div class="hrate">55.6%</div></div><div class="hrow"><div class="hname">主管/负责人</div>
+<div class="hstack"><div class="hbar b1" style="width:23.5%"><span class="bnum">77</span></div>
+<div class="hbar b2" style="width:11.0%"><span class="bnum">36</span></div></div>
+<div class="hrate">46.8%</div></div><div class="hrow"><div class="hname">市场/品牌负责人</div>
+<div class="hstack"><div class="hbar b1" style="width:18.9%"><span class="bnum">62</span></div>
+<div class="hbar b2" style="width:8.5%"><span class="bnum">28</span></div></div>
+<div class="hrate">45.2%</div></div><div class="hrow"><div class="hname">未填写</div>
+<div class="hstack"><div class="hbar b1" style="width:5.2%"><span class="bnum">17</span></div>
+<div class="hbar b2" style="width:4.6%"><span class="bnum">15</span></div></div>
+<div class="hrate">88.2%</div></div><div class="hrow"><div class="hname">专家/顾问</div>
+<div class="hstack"><div class="hbar b1" style="width:4.6%"><span class="bnum">15</span></div>
+<div class="hbar b2" style="width:2.1%"><span class="bnum">7</span></div></div>
+<div class="hrate">46.7%</div></div></div>
+  <div class="insight">报名结构上<b>高管/创始人（236 人）+ 经理层（229 人）+ 总监（151 人）合计占 54.6%</b>，决策与执行层配比健康。到会率上，<b>经理层 47.2%、总监 41.7%</b> 表现扎实，是本场到会的主力；高管/创始人 33.9% 略低于整体，符合高层时间不确定性高的客观规律——明年可为决策层单独设计专属时段或 1v1 邀约，把这批高价值名单的到场率再拉一档。</div>
+</div></div>
+
+<!-- 7 区域 -->
+<div class="slide"><div class="pad">
+  <div class="hd"><h2>业务区域分析（含到会率）</h2><div class="r">按报名人数排序</div></div>
+  <div class="legend"><span><i style="background:#0A1A33"></i>报名人数</span><span><i style="background:#0044FF"></i>到会人数</span></div>
+  <div class="hbars"><div class="hrow"><div class="hname">其他/市场部</div>
+<div class="hstack"><div class="hbar b1" style="width:100.0%"><span class="bnum">804</span></div>
+<div class="hbar b2" style="width:35.7%"><span class="bnum">287</span></div></div>
+<div class="hrate">35.7%</div></div><div class="hrow"><div class="hname">华东1</div>
+<div class="hstack"><div class="hbar b1" style="width:11.8%"><span class="bnum">95</span></div>
+<div class="hbar b2" style="width:6.3%"><span class="bnum">51</span></div></div>
+<div class="hrate">53.7%</div></div><div class="hrow"><div class="hname">华东2</div>
+<div class="hstack"><div class="hbar b1" style="width:6.5%"><span class="bnum">52</span></div>
+<div class="hbar b2" style="width:4.6%"><span class="bnum">37</span></div></div>
+<div class="hrate">71.2%</div></div><div class="hrow"><div class="hname">华北</div>
+<div class="hstack"><div class="hbar b1" style="width:5.7%"><span class="bnum">46</span></div>
+<div class="hbar b2" style="width:2.0%"><span class="bnum">16</span></div></div>
+<div class="hrate">34.8%</div></div><div class="hrow"><div class="hname">港澳</div>
+<div class="hstack"><div class="hbar b1" style="width:4.7%"><span class="bnum">38</span></div>
+<div class="hbar b2" style="width:2.5%"><span class="bnum">20</span></div></div>
+<div class="hrate">52.6%</div></div><div class="hrow"><div class="hname">华南</div>
+<div class="hstack"><div class="hbar b1" style="width:4.4%"><span class="bnum">35</span></div>
+<div class="hbar b2" style="width:2.5%"><span class="bnum">20</span></div></div>
+<div class="hrate">57.1%</div></div><div class="hrow"><div class="hname">渠道</div>
+<div class="hstack"><div class="hbar b1" style="width:4.2%"><span class="bnum">34</span></div>
+<div class="hbar b2" style="width:2.4%"><span class="bnum">19</span></div></div>
+<div class="hrate">55.9%</div></div><div class="hrow"><div class="hname">营销生态</div>
+<div class="hstack"><div class="hbar b1" style="width:3.0%"><span class="bnum">24</span></div>
+<div class="hbar b2" style="width:2.5%"><span class="bnum">20</span></div></div>
+<div class="hrate">83.3%</div></div></div>
+  <div class="insight">各区域到会率<b>全线优于自主报名池</b>：营销生态 83.3%、华东2 71.2%、华南 57.1%、渠道 55.9%、华东1 53.7%、港澳 52.6%，全部高于整体 41.67%。<b>有人跟、有人管的名额，到场确定性远高于公域流量</b>——明年最高效的增量在提升精准度。</div>
+</div></div>
+
+<!-- 8 优秀企业 -->
+<div class="slide"><div class="pad">
+  <div class="hd"><h2>优秀企业表现 Top 8</h2><div class="r">按报名 / 到会分别排序</div></div>
+  <div class="tblwrap">
+    <div><div class="tbl-h" style="color:#0044FF">报名人数最多企业</div><table class="tbl"><tr><th>排名</th><th>企业名称</th><th>报名</th><th>到会</th><th>到会率</th></tr><tr><td class="rk">1</td><td class="nm">蒙牛乳业</td><td>10</td><td class="hl">5</td><td class="rt">50.0%</td></tr><tr><td class="rk">2</td><td class="nm">可口可乐</td><td>9</td><td class="hl">5</td><td class="rt">55.6%</td></tr><tr><td class="rk">3</td><td class="nm">上汽通用</td><td>8</td><td class="hl">7</td><td class="rt">87.5%</td></tr><tr><td class="rk">4</td><td class="nm">百胜咨询（上海）有限公司</td><td>6</td><td class="hl">5</td><td class="rt">83.3%</td></tr><tr><td class="rk">5</td><td class="nm">康师傅</td><td>5</td><td class="hl">5</td><td class="rt">100.0%</td></tr><tr><td class="rk">6</td><td class="nm">阳狮</td><td>5</td><td class="hl">3</td><td class="rt">60.0%</td></tr><tr><td class="rk">7</td><td class="nm">百度</td><td>5</td><td class="hl">0</td><td class="rt">0.0%</td></tr><tr><td class="rk">8</td><td class="nm">中国银联</td><td>5</td><td class="hl">4</td><td class="rt">80.0%</td></tr></table></div>
+    <div><div class="tbl-h" style="color:#00875F">到会人数最多企业</div><table class="tbl"><tr><th>排名</th><th>企业名称</th><th>报名</th><th>到会</th><th>到会率</th></tr><tr><td class="rk">1</td><td class="nm">上汽通用</td><td>8</td><td class="hl">7</td><td class="rt">87.5%</td></tr><tr><td class="rk">2</td><td class="nm">康师傅</td><td>5</td><td class="hl">5</td><td class="rt">100.0%</td></tr><tr><td class="rk">3</td><td class="nm">南孚</td><td>4</td><td class="hl">4</td><td class="rt">100.0%</td></tr><tr><td class="rk">4</td><td class="nm">可口可乐</td><td>9</td><td class="hl">5</td><td class="rt">55.6%</td></tr><tr><td class="rk">5</td><td class="nm">蒙牛乳业</td><td>10</td><td class="hl">5</td><td class="rt">50.0%</td></tr><tr><td class="rk">6</td><td class="nm">百胜咨询（上海）有限公司</td><td>6</td><td class="hl">5</td><td class="rt">83.3%</td></tr><tr><td class="rk">7</td><td class="nm">三福服饰有限公司</td><td>3</td><td class="hl">3</td><td class="rt">100.0%</td></tr><tr><td class="rk">8</td><td class="nm">东阿阿胶股份有限公司</td><td>3</td><td class="hl">3</td><td class="rt">100.0%</td></tr></table></div>
+  </div>
+  <div class="insight">蒙牛（10 人）、可口可乐（9 人）、上汽通用（8 人）领跑报名，且转化扎实：<b>上汽通用到会率 87.5%、康师傅 100%、百胜咨询 83.3%、中国银联 80%</b>——头部快消与制造业客户的到场意愿与决策效率都明显更高，是明年最值得深耕的客户群。Top20 企业报名合计 96 人仅占 8.5%，客群高度分散，建议挑 30 家头部客户建立专属跟进机制，把分散流量沉淀为可跟进的商机池。</div>
+</div></div>
+
+<!-- 9 关键发现 -->
+<div class="slide"><div class="pad">
+  <div class="hd"><h2>关键发现与建议</h2><div class="r">CONCLUSIONS &amp; NEXT</div></div>
+  <div class="finds">
+    <div class="find g"><div class="ft">到会率逆势提升 6.1pp</div><div class="fd">报名收口至 1,128 人（-37.4%）的同时到会 <b>470 人</b>，到会率 35.55% → <b>41.67%</b>，说明本届的邀约质量与到场把控能力实打实提升了一个台阶。</div></div>
+    <div class="find g"><div class="ft">到会结构真实健康</div><div class="fd">嘉宾签到 <b>81%</b>，为到会绝对主体，VIP/Speaker 79 人、媒体 11 人，参会嘉宾结构健康。</div></div>
+    <div class="find b"><div class="ft">B 端高价值行业渗透成功</div><div class="fd">零售 <b>63.2%</b>、制药医疗 <b>55.8%</b>、快消食饮 <b>47.9%</b> 到会率领跑，说明大会在消费/医疗/零售类客户中已建立真实吸引力。</div></div>
+    <div class="find"><div class="ft">客户资产首次可分析</div><div class="fd">行业/部门信息完整度从 73% 提至 <b>96.1%</b>，覆盖 20 个行业、958 家企业，为明年精准邀约与 CRM 标签体系打下底座。</div></div>
+    <div class="find y"><div class="ft">反思一：金融服务是最大漏斗</div><div class="fd">报名 79 人、到会仅 20 人（<b>25.3%</b>），餐饮 19.0%、高校 21.4% 同样偏低，明年须做会前 48h 二次确认与价值点前置。</div></div>
+    <div class="find y"><div class="ft">反思二：公域池需分层促活</div><div class="fd">自主报名 804 人占 71.3%，到会率仅 <b>35.7%</b>，明显低于区域/生态直邀（52%-83%）；扩量的正确姿势是<b>给公域池加运营动作</b>，而非继续放量。</div></div>
+  </div>
+  <div class="insight">下一步：① 把区域/生态直邀机制规模化（到会率最高的一条线）；② 自主报名池做分层促活 + 会前 48h 二次确认；③ 扩量零售、休闲娱乐、家居装饰、制药医疗等高转化行业；④ 对高管客群设计专属时段与 1v1；⑤ 头部 30 家客户建立专属跟进机制。</div>
+</div></div>
+
+<!-- 10 尾页 -->
+<div class="slide end">
+  <svg class="bg" width="1280" height="720" viewBox="0 0 1280 720">
+    <rect x="0" y="0" width="1280" height="720" fill="#0A1A33"/>
+    <polygon points="0,720 0,470 330,720" fill="#0044FF"/>
+    <polygon points="1280,0 1280,250 950,0" fill="#FF0000" opacity=".9"/>
+    <polygon points="1010,720 1280,720 1280,430" fill="#FFD700" opacity=".92"/>
+    <polygon points="0,0 210,0 0,180" fill="#0044FF" opacity=".55"/>
+  </svg>
+  <div class="inner">
+    <h1>落地有声</h1>
+    <div class="rule"></div>
+    <div class="s">1,128 人报名 &nbsp;·&nbsp; 470 人到会 &nbsp;·&nbsp; 到会率 <em>41.7%</em> &nbsp;·&nbsp; 较 2025 +6.1pp</div>
+    <div class="d">明 略 科 技 · 市 场 部</div>
+  </div>
+</div>
+
+</body></html>

@@ -6,6 +6,7 @@ import { join, dirname, extname } from 'path';
 import { fileURLToPath } from 'url';
 import db from './db.js';
 import setMarketingCampaignRoutes from './routes-marketing-campaign.js';
+import setTagSystemRoutes from './routes-tag-system.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -404,7 +405,7 @@ app.get('/api/stats', (req, res) => {
   const monthlyTrend = db.prepare(`
     SELECT strftime('%Y-%m', inbound_date) as month,
            COUNT(*) as total,
-           SUM(CASE WHEN status IN ('qualified','opportunity','closed_won') THEN 1 ELSE 0 END) as transferred
+           SUM(CASE WHEN status = 'transferred' THEN 1 ELSE 0 END) as transferred
     FROM leads WHERE inbound_date != '' AND inbound_date IS NOT NULL
     GROUP BY month ORDER BY month
   `).all();
@@ -1159,16 +1160,15 @@ app.get('/api/leads', (req, res) => {
 });
 
 app.get('/api/leads/funnel', (req, res) => {
-  const statuses = ['new', 'contacted', 'qualified', 'opportunity', 'closed_won', 'closed_lost'];
-  const statusNames = { new: '新进线', contacted: '已联系', qualified: '已转出', opportunity: '商机', closed_won: '成单', closed_lost: '无效/丢单' };
+  const statuses = ['new', 'contacted', 'transferred', 'opportunity', 'closed_won', 'closed_lost'];
+  const statusNames = { new: '新进线', contacted: '已联系', transferred: '已转出', opportunity: '商机', closed_won: '成单', closed_lost: '无效/丢单' };
   // 转出统一口径：status='transferred'（历史数据里 qualified/已转出 已归一）
   const funnel = statuses.map(s => {
-    const realStatus = s === 'qualified' ? 'transferred' : s;
-    const c = db.prepare('SELECT COUNT(*) as c FROM leads WHERE status = ?').get(realStatus).c;
+    const c = db.prepare('SELECT COUNT(*) as c FROM leads WHERE status = ?').get(s).c;
     return { status: s, name: statusNames[s], count: c };
   });
   const total = db.prepare('SELECT COUNT(*) as c FROM leads').get().c;
-  const qualifiedCount = funnel.find(s => s.status === 'qualified')?.count || 0;
+  const qualifiedCount = funnel.find(s => s.status === 'transferred')?.count || 0;
   const opportunityCount = funnel.find(s => s.status === 'opportunity')?.count || 0;
   const wonCount = funnel.find(s => s.status === 'closed_won')?.count || 0;
   const totalDeal = db.prepare("SELECT COALESCE(SUM(deal_amount),0) as c FROM leads WHERE status = 'closed_won'").get().c;
@@ -1555,7 +1555,7 @@ app.get('/api/sdr/dashboard', (req, res) => {
   if (otherSum > 0) channelsFinal['其他'] = (channelsFinal['其他']||0) + otherSum;
 
   // 5. 产品分布（转出线索qualified+），关键词模糊归一化
-  const productRows = db.prepare(`SELECT product as name, COUNT(*) as count FROM leads WHERE product != '' AND product IS NOT NULL AND status IN ('qualified','opportunity','closed_won') GROUP BY product ORDER BY count DESC`).all();
+  const productRows = db.prepare(`SELECT product as name, COUNT(*) as count FROM leads WHERE product != '' AND product IS NOT NULL AND status='transferred' AND transfer_date != '' GROUP BY product ORDER BY count DESC`).all();
   const products = {};
   function mapProduct(raw) {
     const p = raw.trim();
@@ -1624,7 +1624,7 @@ app.get('/api/sdr/dashboard', (req, res) => {
   // 7. 销售承接Top10（全部转出线索口径，非仅最近20条）
   const salesRows = db.prepare(`
     SELECT assigned_to as name, COUNT(*) as count FROM leads
-    WHERE status IN ('qualified','opportunity','closed_won','transferred','已转出')
+    WHERE status = 'transferred' AND transfer_date != ''
       AND assigned_to IS NOT NULL AND assigned_to != ''
     GROUP BY assigned_to ORDER BY count DESC LIMIT 10`).all();
   const salesTop = {};
@@ -1632,7 +1632,7 @@ app.get('/api/sdr/dashboard', (req, res) => {
 
   // 8. 最近转出线索（从leads表查，优先有transfer_date的qualified+）
   let recentLeads = db.prepare(`SELECT transfer_date as date, company_name as company, product, source_channel as source, assigned_to as sales, team as dept, status
-    FROM leads WHERE status IN ('qualified','opportunity','closed_won') AND transfer_date != ''
+    FROM leads WHERE status='transferred' AND transfer_date != ''
     ORDER BY transfer_date DESC, created_at DESC LIMIT 20`).all();
   
   // 如果leads表中转出线索不足20条，补充基线最近线索
@@ -1727,6 +1727,7 @@ app.post('/api/sdr/count-transfer', (req, res) => {
 
 // ===== 市场营销活动获客板块路由 =====
 setMarketingCampaignRoutes(app, db);
+setTagSystemRoutes(app, db);
 
 // ===== SDR Dashboard 看板页面（iframe嵌入用，线索转化→数据看板tab）=====
 // /funnel-view: serve the source-of-truth dashboard file at project root
