@@ -4,6 +4,7 @@ import { api, setHeader } from '../api.js';
 import { Err, Loading } from '../components/Common.jsx';
 import ChartCanvas from '../components/Charts.jsx';
 import { MC_DIMS, splitIndustry, drillUrl, regionOf } from './mcVisual.js';
+import ContentMarketingSection from './ContentMarketing.jsx';
 
 // ===== 总览表：六维标签全量横向总表 =====
 function OverviewTable({ data, nav }) {
@@ -570,6 +571,9 @@ export default function MarketingCampaign() {
           {/* 活动获客（线下活动 banner） */}
           <EventsSection data={events} nav={nav} />
 
+          {/* 内容营销获客（新增） */}
+          <ContentMarketingSection nav={nav} />
+
           {/* 模块 A */}
           <ModuleA data={share} active={active} onPick={setActive} nav={nav} />
 
@@ -629,7 +633,6 @@ export default function MarketingCampaign() {
           </div>
         </main>
 
-        <TracePanel kpi={kpi} onCopy={copyLink} />
       </div>
     </div>
   );
