@@ -199,7 +199,9 @@ function EventsSection({ data, nav }) {
               </div>
               <div className={'mc-ev-cnt' + (isSpot ? ' is-alert' : '')}>
                 <b>{e.count}</b>
-                <span>条获客{isSpot ? ' · 最新' : ''}</span>
+                <span>条活动留资{isSpot ? ' · 最新' : ''}</span>
+                {e.metrics && e.metrics.registrations ? <span style={{ color: '#94a3b8' }}>报名 {e.metrics.registrations} · 到场 {e.metrics.signedOnsite}</span> : null}
+                {e.metrics && e.metrics.companies ? <span style={{ color: '#94a3b8' }}>{e.metrics.companies} 家企业</span> : null}
               </div>
               <div className="mc-ev-segs">
                 {e.products.slice(0, 3).map((p, i) => (
@@ -834,13 +836,20 @@ export function MarketingEventLeads() {
         <p>该活动获客数据原表 · 共 {total} 条 · 支持筛选与搜索</p>
         {ev && (
           <div className="mc-ev-hero-stats">
-            <div><b>{ev.count}</b><span>获客线索</span></div>
+            <div><b>{ev.count}</b><span>活动留资</span></div>
+            {ev.metrics && ev.metrics.registrations ? <div><b>{ev.metrics.registrations}</b><span>报名人数</span></div> : null}
+            {ev.metrics && ev.metrics.signedOnsite ? <div><b>{ev.metrics.signedOnsite}</b><span>线下实际到会</span></div> : null}
+            {ev.metrics && ev.metrics.matchedSignin ? <div><b>{ev.metrics.matchedSignin}</b><span>报名表匹配到场</span></div> : null}
+            {ev.metrics && ev.metrics.signedRate ? <div><b>{ev.metrics.signedRate}%</b><span>报名到场率</span></div> : null}
+            {ev.metrics && ev.metrics.companies ? <div><b>{ev.metrics.companies}</b><span>企业数</span></div> : null}
+            {ev.metrics && ev.metrics.speakers ? <div><b>{ev.metrics.speakers}</b><span>分享嘉宾</span></div> : null}
             <div><b>{ev.labeled}</b><span>已标注产品</span></div>
             <div><b>{ev.products[0]?.value || '—'}</b><span>意向产品 Top1</span></div>
             <div><b>{ev.industryTop[0]?.value || '—'}</b><span>行业 Top1</span></div>
             <div><b>{ev.monthSpan}</b><span>进线时段</span></div>
           </div>
         )}
+        {ev && ev.note ? <p style={{ marginTop: 10, color: '#cbd5e1', fontSize: 11.5, position: 'relative', zIndex: 1 }}>📌 {ev.note}</p> : null}
       </div>
 
       <div className="mc-card">
