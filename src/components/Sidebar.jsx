@@ -37,14 +37,8 @@ export default function Sidebar() {
         </div>
         <div className="nav-section">
           <div className="nav-section-title">数据管理</div>
-          <NavLink to="/tag-system" className={navItemClass} data-page="tag-system">
-            <span className="icon">🏷</span>标签体系
-          </NavLink>
           <NavLink to="/import" className={navItemClass} data-page="import">
             <span className="icon">📥</span>数据导入
-          </NavLink>
-          <NavLink to="/tag-system" className={navItemClass} data-page="tag-system">
-            <span className="icon">🏷</span>标签体系
           </NavLink>
         </div>
       </nav>
