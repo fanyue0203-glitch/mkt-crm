@@ -1294,9 +1294,12 @@ app.get('/api/leads/funnel', (req, res) => {
 
 // ===== 线索明细钻取（看板点条目 → 列出具体线索）=====
 app.get('/api/leads/detail', (req, res) => {
-  const { status, source, product, team, month, sales, follow, limit } = req.query;
+  const { status, source, product, team, month, sales, follow, phone, name, company, limit } = req.query;
   const where = [], args = [];
   if (status) { where.push('status = ?'); args.push(status); }
+  if (phone) { where.push('phone = ?'); args.push(phone); }
+  if (name) { where.push('contact_name LIKE ?'); args.push('%' + name + '%'); }
+  if (company) { where.push('company_name LIKE ?'); args.push('%' + company + '%'); }
   if (source) { where.push('source_channel = ?'); args.push(source); }
   if (product) { where.push('product = ?'); args.push(product); }
   if (team) { where.push('team = ?'); args.push(team); }
@@ -1308,7 +1311,7 @@ app.get('/api/leads/detail', (req, res) => {
                FROM leads ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
                ORDER BY COALESCE(NULLIF(transfer_date,''), inbound_date) DESC, id DESC
                LIMIT ?`;
-  args.push(Math.min(Number(limit) || 500, 2000));
+  args.push(Math.min(Number(limit) || 500, 5000));
   let rows = [];
   try { rows = db.prepare(sql).all(...args); } catch (e) { return res.status(500).json({ error: e.message }); }
   res.json({ count: rows.length, filters: { status, source, product, team, month, sales }, rows });
