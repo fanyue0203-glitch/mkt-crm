@@ -116,11 +116,6 @@
       <div class="kpi-value" id="kpi-rate">—</div>
       <div class="kpi-sub" id="kpi-rate-sub">—</div>
     </div>
-    <div class="kpi-card">
-      <div class="kpi-label">已认领跟进</div>
-      <div class="kpi-value" id="kpi-claim">—</div>
-      <div class="kpi-sub" id="kpi-claim-sub">—</div>
-    </div>
   </div>
 
   <!-- Section: 月度进线与转出趋势 -->
@@ -165,15 +160,11 @@
     </div>
   </div>
 
-  <!-- Section: 销售承接Top10 + 跟进状态 -->
-  <div class="grid grid-2" style="margin-bottom:14px">
+  <!-- Section: 销售承接Top10 -->
+  <div class="grid" style="margin-bottom:14px">
     <div class="panel">
       <div class="panel-title">👤 销售承接Top10</div>
       <div id="sales-chart" class="chart-container"></div>
-    </div>
-    <div class="panel">
-      <div class="panel-title">📋 跟进状态</div>
-      <div id="follow-chart" class="chart-container"></div>
     </div>
   </div>
 
@@ -287,8 +278,6 @@ function renderDashboard(DATA) {
   document.getElementById('kpi-rate').innerHTML = K.conversion_rate+'<span style="font-size:14px;color:#5a6f8a;margin-left:2px">%</span>';
   const wonRate = K.total_transferred>0 ? (K.total_won/K.total_transferred*100).toFixed(1) : '0.0';
   document.getElementById('kpi-rate-sub').textContent = '转出→成单 '+wonRate+'%';
-  document.getElementById('kpi-claim').innerHTML = K.claim_rate+'<span style="font-size:14px;color:#5a6f8a;margin-left:2px">%</span>';
-  document.getElementById('kpi-claim-sub').textContent = K.total_claimed.toLocaleString()+'条已认领，'+(K.total_transferred-K.total_claimed)+'条待分配';
 
   // ===== 月度趋势 =====
   const maxRate = Math.max.apply(null, DATA.monthly.map(m=>m['转出率']||0).concat([10]));
@@ -403,18 +392,6 @@ function renderDashboard(DATA) {
     yAxis:{type:'category',data:salesEntries.map(e=>e[0]),axisLine:{lineStyle:{color:'#1e2d4d'}},axisLabel:{color:'#8395a7',fontSize:11}},
     series:[{type:'bar',data:salesEntries.map(e=>e[1]),itemStyle:{borderRadius:[0,4,4,0],color:gradH('#f59e0b')},barWidth:18,
       label:{show:true,position:'right',color:'#8395a7',fontSize:10}}]
-  });
-
-  // ===== 跟进状态 =====
-  const pending = Math.max(K.total_transferred - K.total_claimed, 0);
-  ac('follow-chart',{
-    tooltip:{trigger:'item',backgroundColor:'#1a2540',borderColor:'#1e2d4d',textStyle:{color:'#c8d6e5',fontSize:11},formatter:'{b}: {c}条 ({d}%)'},
-    legend:{bottom:0,textStyle:{color:'#8395a7',fontSize:11},icon:'circle'},
-    series:[{type:'pie',radius:['45%','70%'],center:['50%','45%'],
-      itemStyle:{borderColor:'#0f1628',borderWidth:2,borderRadius:6},
-      label:{color:'#8395a7',fontSize:11,formatter:'{b}\n{c}条\n({d}%)',lineHeight:16},
-      data:[{name:'已认领跟进',value:K.total_claimed,itemStyle:{color:'#10b981'}},
-            {name:'待分配确认',value:pending,itemStyle:{color:'#f59e0b'}}]}]
   });
 
   // ===== 最近转出线索表 =====
