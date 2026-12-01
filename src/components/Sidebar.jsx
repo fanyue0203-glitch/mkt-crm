@@ -1,12 +1,9 @@
-import React, { useSyncExternalStore } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
-import { getBadges, subscribeBadges } from '../api.js';
+import React from 'react';
+import { NavLink } from 'react-router-dom';
 
 const navItemClass = ({ isActive }) => 'nav-item' + (isActive ? ' active' : '');
 
 export default function Sidebar() {
-  const badges = useSyncExternalStore(subscribeBadges, getBadges);
-
   return (
     <aside className="sidebar">
       <div className="sidebar-logo">
@@ -23,14 +20,13 @@ export default function Sidebar() {
         <div className="nav-section">
           <div className="nav-section-title">业务板块</div>
           <NavLink to="/ceo-events" className={navItemClass} data-page="ceo-events" end>
-            <span className="icon">🎤</span>辉哥演讲<span className="badge">{badges.speeches}</span>
+            <span className="icon">🎤</span>辉哥演讲
           </NavLink>
           <NavLink to="/octo" className={navItemClass} data-page="octo-summary">
             <span className="icon">🐙</span>Octo大客户
-            <span className="badge" style={badges.blockers > 0 ? {} : { display: 'none' }}>{badges.blockers}</span>
           </NavLink>
           <NavLink to="/funnel" className={navItemClass} data-page="funnel">
-            <span className="icon">🔄</span>线索转化漏斗<span className="badge">{badges.leads}</span>
+            <span className="icon">🔄</span>线索转化漏斗
           </NavLink>
           <NavLink to="/marketing-campaign" className={navItemClass} data-page="marketing-campaign">
             <span className="icon">📣</span>市场营销活动获客
@@ -41,6 +37,9 @@ export default function Sidebar() {
         </div>
         <div className="nav-section">
           <div className="nav-section-title">数据管理</div>
+          <NavLink to="/tag-system" className={navItemClass} data-page="tag-system">
+            <span className="icon">🏷</span>标签体系
+          </NavLink>
           <NavLink to="/import" className={navItemClass} data-page="import">
             <span className="icon">📥</span>数据导入
           </NavLink>

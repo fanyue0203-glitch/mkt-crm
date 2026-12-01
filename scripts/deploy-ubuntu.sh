@@ -137,6 +137,14 @@ build_application() {
   runuser -u "${APP_USER}" -- npm run build
   [[ -f "${APP_DIR}/dist/index.html" ]] || die "构建失败：未生成 dist/index.html"
 
+  # vite build 会清空 dist/：恢复 echarts 与 SDR 看板，否则图表全挂
+  if [[ -f "${APP_DIR}/scripts/ensure-echarts.sh" ]]; then
+    bash "${APP_DIR}/scripts/ensure-echarts.sh" || log "⚠️ echarts 恢复失败，已跳过"
+  fi
+  if [[ -f "${APP_DIR}/sdr-dashboard.html" ]]; then
+    cp "${APP_DIR}/sdr-dashboard.html" "${APP_DIR}/dist/" || log "⚠️ sdr-dashboard.html 复制失败，已跳过"
+  fi
+
   log "移除生产环境不需要的开发依赖"
   runuser -u "${APP_USER}" -- npm prune --omit=dev
 }

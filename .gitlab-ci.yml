@@ -108,3 +108,28 @@ import_tag_system_v3:
       node scripts/import-tag-system-v3.mjs --apply
       echo "===== 4) 校验表行数 ====="
       node -e "const D=require('better-sqlite3');const db=new D('/opt/mkt-crm/data/mkt-crm.db');for(const t of ['tag_defs','tag_dict','tag_acq_map','tag_ai_platform']){try{console.log(t+':',db.prepare('SELECT COUNT(*) c FROM '+t).get().c)}catch(e){console.log(t+': ERR',e.message)}}db.close();"
+
+# ===== 辉哥活动补 2 场数据（commit 带 [import-ceo] 触发一次）=====
+import_ceo_events_missing2:
+  stage: deploy
+  needs: [build]
+  tags:
+    - crm
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main" && $CI_COMMIT_MESSAGE =~ /\[import-ceo\]/'
+  script:
+    - |
+      set -euo pipefail
+      if [[ "${CI_DISPOSABLE_ENVIRONMENT:-}" == true || ! -f /opt/mkt-crm/scripts/seed-ceo-events-2.sql ]]; then
+        echo "需在 mkt-crm 生产机 runner 上执行，且 /opt/mkt-crm 已就绪" >&2
+        exit 1
+      fi
+      cd /opt/mkt-crm
+      echo "===== 1) 备份数据库 ====="
+      if [[ "$(id -u)" == 0 ]]; then
+        /bin/bash scripts/deploy-ubuntu.sh backup
+      else
+        sudo -n /bin/bash scripts/deploy-ubuntu.sh backup
+      fi
+      echo "===== 2) 写入 2 场活动（ON CONFLICT DO NOTHING，幂等）====="
+      node -e "const D=require('better-sqlite3');const fs=require('fs');const db=new D('/opt/mkt-crm/data/mkt-crm.db');db.exec(fs.readFileSync('/opt/mkt-crm/scripts/seed-ceo-events-2.sql','utf8'));const n=db.prepare('SELECT COUNT(*) c FROM ceo_events').get().c;console.log('ceo_events 总数:',n);for(const id of [11,12]){const r=db.prepare('SELECT id,name,date,audience_count FROM ceo_events WHERE id=?').get(id);console.log(r||('缺 id='+id));}db.close();"

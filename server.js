@@ -923,7 +923,7 @@ app.get('/api/octo/summary', (req, res) => {
   const deadRate = totalAccounts > 0 ? Math.round(deadCount / totalAccounts * 100) : 0;
 
   // By stage distribution
-  const byStage = db.prepare(`
+  const byStageRaw = db.prepare(`
     SELECT customer_stage as stage, COUNT(*) as count, COALESCE(SUM(deal_amount),0) as amount
     FROM accounts WHERE customer_stage != '' GROUP BY customer_stage
     ORDER BY CASE customer_stage
@@ -933,8 +933,20 @@ app.get('/api/octo/summary', (req, res) => {
       WHEN '观察中' THEN 10 WHEN 'D类观察' THEN 11 WHEN '战败' THEN 12 WHEN '放弃' THEN 13 ELSE 14 END
   `).all();
 
-  // By industry
+  // By stage + clients (for drill-down)
+  const stageClients = {};
+  db.prepare(`SELECT id, company_name, tier, deal_amount, customer_stage FROM accounts WHERE customer_stage != '' ORDER BY deal_amount DESC`).all().forEach(a => {
+    (stageClients[a.customer_stage] = stageClients[a.customer_stage] || []).push({ id: a.id, company_name: a.company_name, tier: a.tier, deal_amount: a.deal_amount });
+  });
+  const byStage = byStageRaw.map(r => ({ ...r, clients: stageClients[r.stage] || [] }));
+
+  // By industry (with drill-down clients)
   const byIndustry = db.prepare("SELECT industry, COUNT(*) as c FROM accounts WHERE industry != '' GROUP BY industry ORDER BY c DESC").all();
+  const indClients = {};
+  db.prepare(`SELECT id, company_name, tier, industry, deal_amount, customer_stage FROM accounts WHERE industry != '' ORDER BY deal_amount DESC`).all().forEach(a => {
+    (indClients[a.industry] = indClients[a.industry] || []).push({ id: a.id, company_name: a.company_name, tier: a.tier, deal_amount: a.deal_amount, customer_stage: a.customer_stage });
+  });
+  byIndustry.forEach(x => { x.clients = indClients[x.industry] || []; });
 
   // Competitor frequency
   const allCompetitors = db.prepare("SELECT competitors FROM accounts WHERE competitors != ''").all();
@@ -943,7 +955,13 @@ app.get('/api/octo/summary', (req, res) => {
     const comps = r.competitors.split(/[/、,，]/).map(s => s.trim()).filter(Boolean);
     comps.forEach(c => { compMap[c] = (compMap[c] || 0) + 1; });
   });
-  const byCompetitor = Object.entries(compMap).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
+  const compClients = {};
+  db.prepare("SELECT id, company_name, tier, competitors FROM accounts WHERE competitors != ''").all().forEach(r => {
+    r.competitors.split(/[/、,，]/).map(s => s.trim()).filter(Boolean).forEach(c => {
+      (compClients[c] = compClients[c] || []).push({ id: r.id, company_name: r.company_name, tier: r.tier });
+    });
+  });
+  const byCompetitor = Object.entries(compMap).map(([name, count]) => ({ name, count, clients: compClients[name] || [] })).sort((a, b) => b.count - a.count);
 
   // Active pipeline list
   const pipelineList = db.prepare(`
@@ -1074,33 +1092,48 @@ app.get('/api/octo/summary', (req, res) => {
 
   // ===== 全景维度聚合（按取数逻辑从标注字段真实计算）=====
   const P39 = "company_name NOT IN ('吴师/黄江华','Leo~JXQ金总')"; // 39家口径
-  const byHealth = db.prepare(`SELECT health_tier as tier, COUNT(*) as count FROM accounts WHERE health_tier != '' AND ${P39} GROUP BY health_tier`).all();
-  const byIndustryGroup = db.prepare(`SELECT industry_group as grp, COUNT(*) as count, SUM(CASE WHEN customer_stage IN ('已签约','交付中') THEN 1 ELSE 0 END) as signed FROM accounts WHERE industry_group != '' AND ${P39} GROUP BY industry_group ORDER BY count DESC`).all();
+  const byHealthRaw = db.prepare(`SELECT health_tier as tier, COUNT(*) as count FROM accounts WHERE health_tier != '' AND ${P39} GROUP BY health_tier`).all();
+  const byIndustryGroupRaw = db.prepare(`SELECT industry_group as grp, COUNT(*) as count, SUM(CASE WHEN customer_stage IN ('已签约','交付中') THEN 1 ELSE 0 END) as signed FROM accounts WHERE industry_group != '' AND ${P39} GROUP BY industry_group ORDER BY count DESC`).all();
+  const grpItems = {};
+  db.prepare(`SELECT id, company_name, tier, industry_group, deal_amount, customer_stage FROM accounts WHERE industry_group != '' AND ${P39} ORDER BY deal_amount DESC`).all().forEach(a => {
+    (grpItems[a.industry_group] = grpItems[a.industry_group] || []).push({ id: a.id, company_name: a.company_name, tier: a.tier, deal_amount: a.deal_amount, customer_stage: a.customer_stage });
+  });
+  const byIndustryGroup = byIndustryGroupRaw.map(g => ({ ...g, clients: grpItems[g.grp] || [] }));
   // 需求5类/卡点6类/失败模式是逗号分隔多值，用JS聚合
-  const allTags = db.prepare(`SELECT company_name, demand_type, blocker_type, failure_mode, customer_stage, deal_amount, health_tier, industry_group FROM accounts WHERE ${P39}`).all();
+  const allTags = db.prepare(`SELECT id, company_name, tier, demand_type, blocker_type, failure_mode, customer_stage, deal_amount, health_tier, industry_group FROM accounts WHERE ${P39}`).all();
   const demandCount = {}, blockerCount = {}, failureCount = {};
   const demandClients = {}, blockerClients = {}, failureClients = {};
+  const demandItems = {}, blockerItems = {}, failureItems = {};
   allTags.forEach(a => {
+    const item = { id: a.id, company_name: a.company_name, tier: a.tier, deal_amount: a.deal_amount, customer_stage: a.customer_stage };
     (a.demand_type || '').split(',').filter(Boolean).forEach(t => {
       demandCount[t] = (demandCount[t] || 0) + 1;
       (demandClients[t] = demandClients[t] || []).push(a.company_name);
+      (demandItems[t] = demandItems[t] || []).push(item);
     });
     (a.blocker_type || '').split(',').filter(Boolean).forEach(t => {
       blockerCount[t] = (blockerCount[t] || 0) + 1;
       (blockerClients[t] = blockerClients[t] || []).push(a.company_name);
+      (blockerItems[t] = blockerItems[t] || []).push(item);
     });
     if (a.failure_mode) {
       failureCount[a.failure_mode] = (failureCount[a.failure_mode] || 0) + 1;
       (failureClients[a.failure_mode] = failureClients[a.failure_mode] || []).push(a.company_name);
+      (failureItems[a.failure_mode] = failureItems[a.failure_mode] || []).push(item);
     }
   });
-  const byDemand = Object.entries(demandCount).map(([name, count]) => ({ name, count, clients: demandClients[name] })).sort((a, b) => b.count - a.count);
-  const byBlocker = Object.entries(blockerCount).map(([name, count]) => ({ name, count, clients: blockerClients[name] })).sort((a, b) => b.count - a.count);
-  const byFailure = Object.entries(failureCount).map(([mode, count]) => ({ mode, count, clients: failureClients[mode] }));
+  const byDemand = Object.entries(demandCount).map(([name, count]) => ({ name, count, clients: demandClients[name], items: demandItems[name] })).sort((a, b) => b.count - a.count);
+  const byBlocker = Object.entries(blockerCount).map(([name, count]) => ({ name, count, clients: blockerClients[name], items: blockerItems[name] })).sort((a, b) => b.count - a.count);
+  const byFailure = Object.entries(failureCount).map(([mode, count]) => ({ mode, count, clients: failureClients[mode], items: failureItems[mode] }));
   // 健康度分组客户列表（板块二用）
   const healthGroups = ['健康推进中', '有风险', '战败冻结'].map(t => ({
     tier: t,
     items: db.prepare(`SELECT ${accountCols} FROM accounts WHERE health_tier = ? ORDER BY deal_amount DESC`).all(t)
+  }));
+  const byHealth = healthGroups.map(g => ({
+    tier: g.tier,
+    count: g.items.length,
+    clients: g.items.map(a => ({ id: a.id, company_name: a.company_name, tier: a.tier, deal_amount: a.deal_amount, customer_stage: a.customer_stage }))
   }));
 
   // Strategic quotes
@@ -1195,12 +1228,21 @@ app.get('/api/leads/funnel', (req, res) => {
   `).all();
   const liveTransferMap = {};
   liveTransfer.forEach(t => { liveTransferMap[t.month] = t.cnt; });
+  // 承接数单独按 is_claimed=1 统计（转出月份归属，与转出不同口径）
+  const liveClaim = db.prepare(`
+    SELECT substr(transfer_date,1,7) as month, COUNT(*) as cnt
+    FROM leads WHERE is_claimed = 1 AND transfer_date != '' AND transfer_date IS NOT NULL
+      AND transfer_date >= '2026-10-01'
+    GROUP BY month ORDER BY month
+  `).all();
+  const liveClaimMap = {};
+  liveClaim.forEach(t => { liveClaimMap[t.month] = t.cnt; });
   const liveMonthSet = new Set(liveInbound.map(m => m.month));
   liveTransfer.forEach(t => { if (!liveMonthSet.has(t.month)) { liveInbound.push({ month: t.month, total: 0, valid: 0 }); liveMonthSet.add(t.month); } });
   liveInbound.sort((a, b) => a.month.localeCompare(b.month));
   const monthlyTrend = [
     ...baselineMonths.map(m => ({ month: m.month, total: m.inbound, valid: m.valid, transferred: m.transferred, claimed: m.claimed })),
-    ...liveInbound.map(m => ({ month: m.month, total: m.total, valid: m.valid || 0, transferred: liveTransferMap[m.month] || 0, claimed: liveTransferMap[m.month] || 0 }))
+    ...liveInbound.map(m => ({ month: m.month, total: m.total, valid: m.valid || 0, transferred: liveTransferMap[m.month] || 0, claimed: liveClaimMap[m.month] || 0 }))
   ];
   const recentLeads = db.prepare(`SELECT id, company_name, company_short_name, contact_name, source_channel, product, assigned_to, status, inbound_date, transfer_date
     FROM leads ORDER BY created_at DESC LIMIT 20`).all();
