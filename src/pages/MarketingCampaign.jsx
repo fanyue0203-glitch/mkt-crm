@@ -210,7 +210,13 @@ function EventsSection({ data, nav }) {
                     <span className="nm">{p.count}</span>
                   </div>
                 ))}
-                {!e.products.length && <div className="mc-ev-seg"><span className="lb">产品线未标注</span><span className="tk"><i style={{ width: '6%', background: '#475569' }} /></span><span className="nm">—</span></div>}
+                {!e.products.length && e.industryTop.slice(0,3).map((t,i) => (
+                  <div key={'t'+t.value} className="mc-ev-seg">
+                    <span className="lb">{t.value}</span>
+                    <span className="tk"><i style={{ width: `${Math.max(6,(t.count/e.count)*100)}%`, background: prodColor(t.value, i) }} /></span>
+                    <span className="nm">{t.count}</span>
+                  </div>
+                ))}
               </div>
               <div className="mc-ev-tags">
                 {e.industryTop.slice(0, 3).map(i => <span key={i.value} className="mc-ev-pill">{i.value} {i.count}</span>)}
@@ -517,7 +523,7 @@ export default function MarketingCampaign() {
   const [err, setErr] = useState(null);
   const [tagsOpen, setTagsOpen] = useState(false);
 
-  useEffect(() => { setHeader('📣 市场营销活动获客', null); }, []);
+  useEffect(() => { setHeader('📣 市场营销获客', null); }, []);
 
   useEffect(() => {
     const base = '/api/campaign';
@@ -675,7 +681,7 @@ export function MarketingLeads() {
     month: sp.get('month') || '', registrar: sp.get('registrar') || '', customer_type: sp.get('customer_type') || '',
   });
 
-  useEffect(() => { setHeader('📣 市场营销活动获客 · 全部客户', null); api('/api/marketing-campaign/options').then(setOpts).catch(() => {}); }, []);
+  useEffect(() => { setHeader('📣 市场营销获客 · 全部客户', null); api('/api/marketing-campaign/options').then(setOpts).catch(() => {}); }, []);
 
   const load = useCallback(() => {
     const params = new URLSearchParams({ page, size: PAGE_SIZE, sort, dir });
@@ -797,7 +803,7 @@ export function MarketingEventLeads() {
   const [all, setAll] = useState(null);
   const [f, setF] = useState({ industry_group: '', source_type: '', product: '', customer_type: '' });
 
-  useEffect(() => { setHeader('📣 市场营销活动获客 · 活动原表', null); api('/api/marketing-campaign/options').then(setOpts).catch(() => {}); }, []);
+  useEffect(() => { setHeader('📣 市场营销获客 · 活动原表', null); api('/api/marketing-campaign/options').then(setOpts).catch(() => {}); }, []);
   useEffect(() => { api('/api/marketing-campaign/events').then(setAll).catch(() => {}); }, []);
 
   const load = useCallback(() => {
@@ -1044,7 +1050,7 @@ export function MarketingInsight() {
   const [cd, setCd] = useState('source_type');
   const [err, setErr] = useState(null);
 
-  useEffect(() => { setHeader('📣 市场营销活动获客 · 交叉分析', null); }, []);
+  useEffect(() => { setHeader('📣 市场营销获客 · 交叉分析', null); }, []);
   useEffect(() => { api(`/api/marketing-campaign/cross?row=${rd}&col=${cd}`).then(setCross).catch(e => setErr(e.message)); }, [rd, cd]);
 
   const DIMS = MC_DIMS.map(d => ({ key: d.key, label: d.label }));
