@@ -448,7 +448,6 @@ function renderDashboard(DATA) {
   bind('product-chart','product');
   bind('team-chart','team');
   bind('sales-chart','sales');
-  bind('follow-chart','follow_status');
   const mc = charts['monthly-trend-chart'];
   if (mc && mc.on) mc.on('click', function(p){ if (p && p.name) drill('month', p.name); });
 

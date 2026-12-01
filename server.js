@@ -1262,18 +1262,17 @@ app.get('/api/leads/detail', (req, res) => {
   if (product) { where.push('product = ?'); args.push(product); }
   if (team) { where.push('team = ?'); args.push(team); }
   if (sales) { where.push('assigned_to = ?'); args.push(sales); }
-  if (follow) { where.push('follow_status = ?'); args.push(follow); }
   if (month) { where.push("substr(inbound_date,1,7) = ?"); args.push(month); }
   const sql = `SELECT id, company_name, company_short_name, contact_name, contact_title, phone,
                       source_channel, source_detail, product, industry, team, assigned_to,
-                      status, follow_status, inbound_date, transfer_date, deal_amount
+                      status, is_claimed, inbound_date, transfer_date, deal_amount
                FROM leads ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
                ORDER BY COALESCE(NULLIF(transfer_date,''), inbound_date) DESC, id DESC
                LIMIT ?`;
   args.push(Math.min(Number(limit) || 500, 2000));
   let rows = [];
   try { rows = db.prepare(sql).all(...args); } catch (e) { return res.status(500).json({ error: e.message }); }
-  res.json({ count: rows.length, filters: { status, source, product, team, month, sales, follow }, rows });
+  res.json({ count: rows.length, filters: { status, source, product, team, month, sales }, rows });
 });
 
 app.get('/api/leads/:id', (req, res) => {
