@@ -142,6 +142,15 @@ const tx2 = db.transaction((rows) => {
 });
 tx2(weibanRows);
 
+// 转出阶段回填（李端/朱江 能对上 leads，其余 3 人标注查无记录）
+try {
+  const sqlFile = readFileSync(join(__dirname, '..', 'seeds', 'ceo_stage_transfers.sql'), 'utf8');
+  db.exec(sqlFile);
+  console.log('转出回填 SQL 已执行');
+} catch (e) {
+  console.log('转出回填 SQL 跳过：' + e.message);
+}
+
 const s1 = db.prepare('SELECT COUNT(*) c FROM ceo_customer_stage').get().c;
 const s2 = db.prepare('SELECT COUNT(*) c FROM ceo_event_weiban').get().c;
 const s3 = db.prepare('SELECT COUNT(*) c FROM ceo_event_weiban WHERE event_id IN (11,12)').get().c;
