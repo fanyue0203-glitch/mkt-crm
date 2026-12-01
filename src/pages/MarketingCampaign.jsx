@@ -857,6 +857,9 @@ export function MarketingEventLeads() {
           </div>
         )}
         {ev && ev.note ? <p style={{ marginTop: 10, color: '#cbd5e1', fontSize: 11.5, position: 'relative', zIndex: 1 }}>📌 {ev.note}</p> : null}
+        <p style={{ marginTop: 8, color: '#fbbf24', fontSize: 11.5, position: 'relative', zIndex: 1 }}>
+          📌 展位意向客户已置顶（金色行），「具体合作需求」列优先显示展位登记的意向产品 + 需求描述
+        </p>
       </div>
 
       <div className="mc-card">
@@ -885,10 +888,20 @@ export function MarketingEventLeads() {
               {!rows ? <tr><td colSpan={COLS.length}><Loading /></td></tr>
                 : rows.length === 0 ? <tr><td colSpan={COLS.length} className="mc-empty">没有符合条件的记录</td></tr>
                   : rows.map(r => (
-                    <tr key={r.id} onClick={() => nav('/marketing-campaign/leads/' + r.id)} style={{ cursor: 'pointer' }}>
+                    <tr key={r.id} onClick={() => nav('/marketing-campaign/leads/' + r.id)}
+                      style={{ cursor: 'pointer', background: r.booth_pinned ? 'rgba(245,158,11,.07)' : undefined }}>
                       {COLS.map(([k]) => (
                         <td key={k} style={{ padding: '9px 10px', borderBottom: '1px solid rgba(51,65,85,.6)', verticalAlign: 'top' }}>
-                          {k === 'needs_text' ? <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{r[k]}</span> : (r[k] || '—')}
+                          {k === 'needs_text' ? (
+                            <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+                              title={r.booth_demand || r[k] || ''}>
+                              {r.booth_demand || r[k] || (r.booth_pinned ? '展位意向 · 见展位线索' : '—')}
+                            </span>
+                          ) : k === 'company_name' && r.booth_pinned ? (
+                            <span>
+                              <span className="mc-pin">📌 展位</span>{r[k]}
+                            </span>
+                          ) : (r[k] || '—')}
                         </td>
                       ))}
                     </tr>
@@ -1005,6 +1018,25 @@ export function MarketingLeadDetail() {
             <span className="mc-chain-k">客户类型</span>
             <Tag c="#0891b2" s="#ecfeff">{row.customer_type || '—'}</Tag>
           </div>
+
+          {row.booth && row.booth.length > 0 && (
+            <>
+              <h3 className="mc-sec-title" style={{ marginTop: 22 }}>📌 展位意向（{row.booth.length} 条）</h3>
+              {row.booth.map(b => (
+                <div key={b.id} style={{ background: 'rgba(245,158,11,.08)', border: '1px solid rgba(245,158,11,.35)', borderRadius: 10, padding: '12px 14px', marginBottom: 10 }}>
+                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
+                    <span style={{ color: '#fbbf24', fontWeight: 600 }}>{b.demand_stage || '阶段未填'}</span>
+                    {b.demand_product && <span style={{ color: '#93c5fd' }}>意向产品：{b.demand_product}</span>}
+                    {b.expected_ppl && <span style={{ color: '#a7f3d0' }}>预估体量：{b.expected_ppl}</span>}
+                  </div>
+                  <div style={{ color: '#e2e8f0', lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>{b.demand_desc || '—'}</div>
+                  <div style={{ color: '#94a3b8', fontSize: 11.5, marginTop: 8 }}>
+                    {b.industry ? '行业：' + b.industry + ' · ' : ''}{b.receiver ? '接收人：' + b.receiver + ' · ' : ''}{b.follower ? '跟进人：' + b.follower + ' · ' : ''}{b.source ? '来源：' + b.source : ''}
+                  </div>
+                </div>
+              ))}
+            </>
+          )}
 
           <h3 className="mc-sec-title" style={{ marginTop: 22 }}>💬 具体合作需求（原文）</h3>
           {editing
