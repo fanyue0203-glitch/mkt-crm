@@ -183,7 +183,7 @@ export default function CeoEvents() {
               <div className="card-body" style={{ overflow:'auto', padding:0 }}>
                 {!drillRows ? <div style={{ padding:24, textAlign:'center', color:'var(--text-muted)' }}>加载中...</div> : (
                   <table>
-                    <thead><tr><th>微信昵称</th><th>姓名</th><th>公司</th><th>电话</th><th>所属活动</th><th>加微时间</th><th>状态</th></tr></thead>
+                    <thead><tr><th>微信昵称</th><th>姓名</th><th>公司</th><th>电话</th><th>所属活动</th><th>阶段</th><th>加微时间</th><th>匹配依据</th></tr></thead>
                     <tbody>
                       {drillRows.length ? drillRows.map(r => (
                         <tr key={r.id}>
@@ -192,10 +192,11 @@ export default function CeoEvents() {
                           <td>{r.company_name || '—'}</td>
                           <td>{r.phone || '—'}</td>
                           <td style={{ fontSize:12 }}>{r.event_name || '—'}</td>
+                          <td style={{ fontSize:12 }}>{r.stage || '加微'}</td>
                           <td>{r.add_time || '—'}</td>
-                          <td>{r.status || '待跟进'}</td>
+                          <td style={{ fontSize:11, color:'var(--text-muted)' }}>{r.match_basis || '—'}</td>
                         </tr>
-                      )) : <tr><td colSpan="7" style={{ textAlign:'center', color:'var(--text-muted)', padding:20 }}>暂无客户记录</td></tr>}
+                      )) : <tr><td colSpan="8" style={{ textAlign:'center', color:'var(--text-muted)', padding:20 }}>暂无客户记录</td></tr>}
                     </tbody>
                   </table>
                 )}

@@ -452,16 +452,25 @@ app.get('/api/ceo/stage/detail', (req, res) => {
 
 app.get('/api/ceo/customers', (req, res) => {
   const { event_id, page = 1, limit = 50, search } = req.query;
-  let sql = `SELECT w.id, w.nickname as wechat_nickname, w.contact_name, w.contact_title,
-    w.company_name, w.phone, w.product, w.tags, w.status, w.add_time, w.last_chat_time,
+  let sql = `SELECT w.id, w.nickname as wechat_nickname,
+    COALESCE(NULLIF(w.contact_name,''), s.contact_name, '') as contact_name,
+    w.contact_title,
+    COALESCE(NULLIF(w.company_name,''), s.company_name, '') as company_name,
+    COALESCE(NULLIF(w.phone,''), s.phone, '') as phone,
+    w.product, w.tags, w.status, w.add_time, w.last_chat_time,
     w.customer_service as owner, w.assigned_to, w.requirement, w.notes, w.add_channel as source_detail,
-    w.event_id, e.name as event_name, 'weiban' as source
-    FROM ceo_event_weiban w JOIN ceo_events e ON w.event_id = e.id WHERE 1=1`;
+    w.event_id, e.name as event_name, 'weiban' as source,
+    COALESCE(s.stage, '加微') as stage, s.match_basis, s.open_time, s.apply_time
+    FROM ceo_event_weiban w
+    JOIN ceo_events e ON w.event_id = e.id
+    LEFT JOIN ceo_customer_stage s ON s.nickname = w.nickname AND s.activity = e.name
+    WHERE 1=1`;
   const params = {};
   if (event_id) { sql += ' AND w.event_id = @event_id'; params.event_id = +event_id; }
   if (search) { sql += ' AND (w.nickname LIKE @s OR w.contact_name LIKE @s OR w.company_name LIKE @s OR w.tags LIKE @s OR w.phone LIKE @s OR w.product LIKE @s)'; params.s = '%' + search + '%'; }
   sql += ' ORDER BY w.add_time DESC';
-  const total = db.prepare(sql.replace(/SELECT w\.id[\s\S]*?FROM/, 'SELECT COUNT(*) as c FROM')).get(params).c;
+  const countSql = sql.replace(/SELECT [\s\S]*?FROM ceo_event_weiban w/, 'SELECT COUNT(*) as c FROM ceo_event_weiban w');
+  const total = db.prepare(countSql).get(params).c;
   sql += ' LIMIT @limit OFFSET @offset';
   params.limit = +limit; params.offset = (+page - 1) * +limit;
   const rows = db.prepare(sql).all(params);
