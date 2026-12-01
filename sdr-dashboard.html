@@ -198,6 +198,25 @@
     </div>
   </div>
 
+  <!-- 钻取明细弹层 -->
+  <div id="drill-modal" style="display:none;position:fixed;inset:0;background:rgba(4,8,18,.78);z-index:9999;align-items:center;justify-content:center;padding:24px">
+    <div style="background:#0f1628;border:1px solid #1e2d4d;border-radius:12px;width:min(1400px,96vw);max-height:88vh;display:flex;flex-direction:column;overflow:hidden">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid #1e2d4d">
+        <div style="color:#c8d6e5;font-size:15px;font-weight:600">
+          <span id="drill-title">明细</span>
+          <span id="drill-count" style="color:#64748b;font-size:12px;margin-left:8px"></span>
+        </div>
+        <span onclick="closeDrill()" style="cursor:pointer;color:#8395a7;font-size:22px;line-height:1">×</span>
+      </div>
+      <div class="table-wrap" style="overflow:auto;padding:0 10px 14px">
+        <table>
+          <thead><tr><th>进线日期</th><th>公司名称</th><th>联系人</th><th>电话</th><th>来源渠道</th><th>需求产品</th><th>团队</th><th>分配销售</th><th>状态</th></tr></thead>
+          <tbody id="drill-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
   <div class="footer">
     SDR线索转化数据看板 · 数据源：MKT-CRM实时API · 自动刷新5分钟
   </div>
@@ -212,6 +231,30 @@ const CS = ['#3b82f6','#8b5cf6','#06b6d4','#10b981','#f59e0b','#ec4899','#14b8a6
 function ac(id,opt){const el=document.getElementById(id);if(!el)return;const c=echarts.init(el);c.setOption(opt);charts[id]=c;}
 function grad(c){return new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:c},{offset:1,color:c+'33'}]);}
 function gradH(c){return new echarts.graphic.LinearGradient(0,0,1,0,[{offset:0,color:c+'33'},{offset:1,color:c}]);}
+
+// ===== 钻取：图表点击数 → 明细弹层 =====
+function closeDrill(){ const m=document.getElementById('drill-modal'); if(m) m.style.display='none'; }
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeDrill(); });
+
+async function drill(field, value){
+  const modal=document.getElementById('drill-modal');
+  document.getElementById('drill-title').textContent='明细：'+(value||'-');
+  document.getElementById('drill-count').textContent='';
+  document.getElementById('drill-tbody').innerHTML='<tr><td colspan="9" style="text-align:center;color:#64748b;padding:20px">加载中...</td></tr>';
+  modal.style.display='flex';
+  try{
+    const qs=new URLSearchParams(); qs.set(field, value);
+    const d=await (await fetch('/api/leads/detail?'+qs.toString())).json();
+    const rows=d.rows||[];
+    document.getElementById('drill-count').textContent=rows.length+' 条';
+    document.getElementById('drill-tbody').innerHTML = rows.length ? rows.map(function(x){
+      function esc(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+      return '<tr><td>'+esc(x.transfer_date||x.inbound_date)+'</td><td>'+esc(x.company_name)+'</td><td>'+esc(x.contact_name)+'</td><td>'+esc(x.phone)+'</td><td>'+esc(x.source_channel)+'</td><td>'+esc(x.product)+'</td><td>'+esc(x.team)+'</td><td>'+esc(x.assigned_to)+'</td><td>'+esc(x.status)+'</td></tr>';
+    }).join('') : '<tr><td colspan="9" style="text-align:center;color:#64748b;padding:20px">该条件下没有线索</td></tr>';
+  }catch(e){
+    document.getElementById('drill-tbody').innerHTML='<tr><td colspan="9" style="text-align:center;color:#ef4444;padding:20px">加载失败：'+e.message+'</td></tr>';
+  }
+}
 
 async function loadDashboard() {
   try {
@@ -394,6 +437,21 @@ function renderDashboard(DATA) {
       '<td><span class="status-tag '+cls+'">'+txt+'</span></td>'+
     '</tr>';
   });
+  // ===== 钻取绑定：点图表条目弹出明细 =====
+  function bind(fid, field){
+    const c = charts[fid];
+    if (!c || !c.on) return;
+    c.on('click', function(p){ if (p && p.name != null) drill(field, p.name); });
+  }
+  bind('channel-chart','source');
+  bind('source-chart','source');
+  bind('product-chart','product');
+  bind('team-chart','team');
+  bind('sales-chart','sales');
+  bind('follow-chart','follow_status');
+  const mc = charts['monthly-trend-chart'];
+  if (mc && mc.on) mc.on('click', function(p){ if (p && p.name) drill('month', p.name); });
+
 }
 
 window.addEventListener('resize',function(){Object.values(charts).forEach(function(c){return c&&c.resize();});});
