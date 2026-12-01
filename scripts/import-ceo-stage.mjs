@@ -82,7 +82,9 @@ CREATE TABLE IF NOT EXISTS ceo_customer_stage (
   match_basis TEXT DEFAULT '',
   updated_at TEXT DEFAULT (datetime('now','localtime'))
 );
-CREATE UNIQUE INDEX IF NOT EXISTS ux_ceo_stage ON ceo_customer_stage(activity, nickname, add_time);
+DROP INDEX IF EXISTS ux_ceo_stage;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_ceo_stage2
+  ON ceo_customer_stage(activity, nickname, contact_name, company_name, phone, add_time);
 CREATE INDEX IF NOT EXISTS ix_ceo_stage_stage ON ceo_customer_stage(stage);
 `);
 
@@ -90,7 +92,7 @@ const upStage = db.prepare(`
 INSERT INTO ceo_customer_stage
  (activity,nickname,contact_name,company_name,phone,stage,add_time,apply_time,open_time,transfer_time,transfer_lead_id,transfer_company,match_basis,updated_at)
  VALUES (@activity,@nickname,@contact_name,@company_name,@phone,@stage,@add_time,@apply_time,@open_time,@transfer_time,@transfer_lead_id,@transfer_company,@match_basis,datetime('now','localtime'))
- ON CONFLICT(activity, nickname, add_time) DO UPDATE SET
+ ON CONFLICT(activity, nickname, contact_name, company_name, phone, add_time) DO UPDATE SET
    contact_name=excluded.contact_name, company_name=excluded.company_name, phone=excluded.phone,
    stage=excluded.stage, apply_time=excluded.apply_time, open_time=excluded.open_time,
    transfer_time=excluded.transfer_time, transfer_lead_id=excluded.transfer_lead_id,
