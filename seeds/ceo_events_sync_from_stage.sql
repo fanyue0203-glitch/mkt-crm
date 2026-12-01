@@ -14,6 +14,10 @@ SELECT e.name, w.nickname, '', '', '', '加微', w.add_time,
    );
 
 -- 2) 用阶段表回写每场活动的四个数（加微 / 申请 / 开通 / 转出）
+--    漏斗必须单调：申请 = 已申请OCTO + 已开通 + 已转出（累计进入申请环节）
+--                  开通 = 已开通 + 已转出（转出的人此前必然开通过）
+--                  转出 = 已转出
+--    这样 申请 >= 开通 >= 转出，且 20 + 97 + 5 = 122、97 + 5 = 102 可与 Octo 后台口径对上
 UPDATE ceo_events
    SET wechat_followers = CASE
          WHEN (SELECT COUNT(*) FROM ceo_event_weiban w WHERE w.event_id = ceo_events.id) > 0
@@ -25,11 +29,11 @@ UPDATE ceo_events
        END,
        registrations = (
          SELECT COUNT(*) FROM ceo_customer_stage s
-          WHERE s.activity = ceo_events.name AND s.stage = '已申请OCTO'
+          WHERE s.activity = ceo_events.name AND s.stage IN ('已申请OCTO','已开通','已转出')
        ),
        activations = (
          SELECT COUNT(*) FROM ceo_customer_stage s
-          WHERE s.activity = ceo_events.name AND s.stage = '已开通'
+          WHERE s.activity = ceo_events.name AND s.stage IN ('已开通','已转出')
        ),
        sql_count = (
          SELECT COUNT(*) FROM ceo_customer_stage s

@@ -1249,41 +1249,19 @@ app.get('/api/leads/funnel', (req, res) => {
   const bySource = db.prepare(`SELECT source_channel as name, COUNT(*) as count FROM leads WHERE source_channel != '' GROUP BY source_channel ORDER BY count DESC`).all();
   const byProduct = db.prepare(`SELECT product as name, COUNT(*) as count FROM leads WHERE product != '' GROUP BY product ORDER BY count DESC LIMIT 10`).all();
   const byTeam = db.prepare(`SELECT team as name, COUNT(*) as count FROM leads WHERE team != '' GROUP BY team ORDER BY count DESC`).all();
-  // 月度趋势：1-9月用 sdr_monthly_stats 核实基线，10月起用 leads 实时算
-  // 进线按 inbound_date，转出按 transfer_date（兼容 qualified/transferred/已转出 多套状态）
-  const baselineMonths = db.prepare(`SELECT month, inbound, valid, transferred, claimed FROM sdr_monthly_stats WHERE month < '2026-10' ORDER BY month`).all();
-  const liveInbound = db.prepare(`
-    SELECT strftime('%Y-%m', inbound_date) as month,
-           COUNT(*) as total,
-           SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) as valid
-    FROM leads WHERE inbound_date != '' AND inbound_date IS NOT NULL
-      AND inbound_date >= '2026-10-01'
-    GROUP BY month ORDER BY month
-  `).all();
-  const liveTransfer = db.prepare(`
-    SELECT substr(transfer_date,1,7) as month, COUNT(*) as cnt
-    FROM leads WHERE transfer_date != '' AND transfer_date IS NOT NULL
-      AND transfer_date >= '2026-10-01'
-    GROUP BY month ORDER BY month
-  `).all();
-  const liveTransferMap = {};
-  liveTransfer.forEach(t => { liveTransferMap[t.month] = t.cnt; });
-  // 承接数单独按 is_claimed=1 统计（转出月份归属，与转出不同口径）
-  const liveClaim = db.prepare(`
-    SELECT substr(transfer_date,1,7) as month, COUNT(*) as cnt
-    FROM leads WHERE is_claimed = 1 AND transfer_date != '' AND transfer_date IS NOT NULL
-      AND transfer_date >= '2026-10-01'
-    GROUP BY month ORDER BY month
-  `).all();
-  const liveClaimMap = {};
-  liveClaim.forEach(t => { liveClaimMap[t.month] = t.cnt; });
-  const liveMonthSet = new Set(liveInbound.map(m => m.month));
-  liveTransfer.forEach(t => { if (!liveMonthSet.has(t.month)) { liveInbound.push({ month: t.month, total: 0, valid: 0 }); liveMonthSet.add(t.month); } });
-  liveInbound.sort((a, b) => a.month.localeCompare(b.month));
-  const monthlyTrend = [
-    ...baselineMonths.map(m => ({ month: m.month, total: m.inbound, valid: m.valid, transferred: m.transferred, claimed: m.claimed })),
-    ...liveInbound.map(m => ({ month: m.month, total: m.total, valid: m.valid || 0, transferred: liveTransferMap[m.month] || 0, claimed: liveClaimMap[m.month] || 0 }))
-  ];
+  // 月度趋势：全部来自 leads 明细（单一来源，Σ月度 == 总量）
+  const inM = db.prepare(`SELECT strftime('%Y-%m', inbound_date) as month, COUNT(*) as total FROM leads WHERE COALESCE(inbound_date,'') <> '' GROUP BY month ORDER BY month`).all();
+  const trM = db.prepare(`SELECT substr(transfer_date,1,7) as month, COUNT(*) as cnt FROM leads WHERE COALESCE(transfer_date,'') <> '' GROUP BY month ORDER BY month`).all();
+  const clM = db.prepare(`SELECT substr(transfer_date,1,7) as month, COUNT(*) as cnt FROM leads WHERE is_claimed = 1 AND COALESCE(transfer_date,'') <> '' GROUP BY month ORDER BY month`).all();
+  const trMap = {}; trM.forEach(t => { trMap[t.month] = t.cnt; });
+  const clMap = {}; clM.forEach(t => { clMap[t.month] = t.cnt; });
+  const mSet = new Set(inM.map(m => m.month));
+  trM.forEach(t => { if (!mSet.has(t.month)) { inM.push({ month: t.month, total: 0 }); mSet.add(t.month); } });
+  inM.sort((a, b) => a.month.localeCompare(b.month));
+  const monthlyTrend = inM.map(m => ({
+    month: m.month, total: m.total, valid: 0,
+    transferred: trMap[m.month] || 0, claimed: clMap[m.month] || 0
+  }));
   const recentLeads = db.prepare(`SELECT id, company_name, company_short_name, contact_name, source_channel, product, assigned_to, status, inbound_date, transfer_date
     FROM leads ORDER BY created_at DESC LIMIT 20`).all();
   res.json({
@@ -1527,94 +1505,53 @@ app.get('/api/history/:table/:id', (req, res) => {
 
 // ===== SDR Dashboard 聚合API =====
 app.get('/api/sdr/dashboard', (req, res) => {
-  // 1. 月度趋势：优先用sdr_monthly_stats基线表，leads表数据补充增量
-  const monthlyBase = db.prepare('SELECT * FROM sdr_monthly_stats ORDER BY month').all();
-  
-  // 从leads表聚合增量（2026-10 起）：进线按 inbound_date，转出按 transfer_date
-  // 转出口径统一：status 含 qualified/transferred/已转出 或 有 transfer_date
-  const leadsMonthly = db.prepare(`
-    SELECT strftime('%Y-%m', inbound_date) as month,
-           COUNT(*) as leads_inbound,
-           SUM(CASE WHEN is_claimed = 1 THEN 1 ELSE 0 END) as leads_claimed
-    FROM leads WHERE inbound_date != '' AND inbound_date IS NOT NULL
-      AND inbound_date >= '2026-10-01'
+  // 1. 月度趋势：全部来自 leads 明细（单一来源，保证 Σ月度 == KPI 总量）
+  const inboundMonthly = db.prepare(`
+    SELECT strftime('%Y-%m', inbound_date) as month, COUNT(*) as inbound
+    FROM leads WHERE COALESCE(inbound_date,'') <> ''
     GROUP BY month ORDER BY month
   `).all();
-
-  // 转出：按 transfer_date 归属月份（含跨月延迟转出）
   const transferMonthly = db.prepare(`
     SELECT substr(transfer_date,1,7) as month, COUNT(*) as cnt
-    FROM leads WHERE transfer_date != '' AND transfer_date IS NOT NULL
-      AND transfer_date >= '2026-10-01'
+    FROM leads WHERE COALESCE(transfer_date,'') <> ''
     GROUP BY month ORDER BY month
   `).all();
-  const transferMap = {};
-  transferMonthly.forEach(t => { transferMap[t.month] = t.cnt; });
-  leadsMonthly.forEach(m => { m.leads_transferred = transferMap[m.month] || 0; });
-  // transfer 有但 inbound 月份没有的，也要补一个月份条目
+  const claimMonthly = db.prepare(`
+    SELECT substr(transfer_date,1,7) as month, COUNT(*) as cnt
+    FROM leads WHERE is_claimed = 1 AND COALESCE(transfer_date,'') <> ''
+    GROUP BY month ORDER BY month
+  `).all();
+  const tMap = {}; transferMonthly.forEach(t => { tMap[t.month] = t.cnt; });
+  const cMap = {}; claimMonthly.forEach(t => { cMap[t.month] = t.cnt; });
+  const monthSet = new Set(inboundMonthly.map(m => m.month));
   transferMonthly.forEach(t => {
-    if (!leadsMonthly.find(m => m.month === t.month)) {
-      leadsMonthly.push({ month: t.month, leads_inbound: 0, leads_transferred: t.cnt, leads_claimed: 0 });
-    }
+    if (!monthSet.has(t.month)) { inboundMonthly.push({ month: t.month, inbound: 0 }); monthSet.add(t.month); }
   });
-  leadsMonthly.sort((a, b) => a.month.localeCompare(b.month));
-  
-  // 合并：基线表已有月份用基线，10月及以后从leads实时算
-  const leadsMonthMap = {};
-  leadsMonthly.forEach(m => { leadsMonthMap[m.month] = m; });
-  
-  const monthly = monthlyBase.map(m => {
-    const transferRate = m.inbound > 0 ? +(m.transferred / m.inbound * 100).toFixed(1) : 0;
-    const validRate = m.inbound > 0 ? +(m.valid / m.inbound * 100).toFixed(1) : 0;
-    const monthNum = parseInt(m.month.split('-')[1]);
-    return {
-      label: m.month,
-      month: monthNum + '月',
-      进线: m.inbound, 转出: m.transferred, 认领: m.claimed,
-      转出率: transferRate, year: parseInt(m.month.split('-')[0])
-    };
-  });
-  
-  // 添加leads表中有但基线表没有的月份（如10月+）
-  const baseMonths = new Set(monthlyBase.map(m => m.month));
-  leadsMonthly.forEach(lm => {
-    if (!baseMonths.has(lm.month)) {
-      const transferRate = lm.leads_inbound > 0 ? +(lm.leads_transferred / lm.leads_inbound * 100).toFixed(1) : 0;
-      const monthNum = parseInt(lm.month.split('-')[1]);
-      monthly.push({
-        label: lm.month, month: monthNum + '月',
-        进线: lm.leads_inbound,
-        转出: lm.leads_transferred, 认领: lm.leads_claimed,
-        转出率: transferRate, year: parseInt(lm.month.split('-')[0])
-      });
-    }
-  });
+  inboundMonthly.sort((a, b) => a.month.localeCompare(b.month));
+  const monthly = inboundMonthly.map(m => ({
+    label: m.month,
+    month: parseInt(m.month.split('-')[1]) + '月',
+    进线: m.inbound,
+    转出: tMap[m.month] || 0,
+    认领: cMap[m.month] || 0,
+    转出率: m.inbound > 0 ? +((tMap[m.month] || 0) / m.inbound * 100).toFixed(1) : 0,
+    year: parseInt(m.month.split('-')[0])
+  }));
 
-  // 2. KPI汇总（用基线+leads增量）
-  const kpiBase = monthlyBase.reduce((acc, m) => {
-    acc.inbound += m.inbound; acc.valid += m.valid;
-    acc.transferred += m.transferred; acc.claimed += m.claimed;
-    acc.deals += m.deals; acc.won += m.won;
-    return acc;
-  }, {inbound:0,valid:0,transferred:0,claimed:0,deals:0,won:0});
-  
-  // 加leads增量（10月+）
-  // 基线表有的月份一律以基线为准，基线缺的月份由 leads 实时补（避免与 kpiBase 双算）
-  const leadsExtra = leadsMonthly.filter(m => !baseMonths.has(m.month)).reduce((acc, m) => {
-    acc.inbound += m.leads_inbound;
-    acc.transferred += m.leads_transferred;
-    acc.claimed += m.leads_claimed;
-    return acc;
-  }, {inbound:0,transferred:0,claimed:0});
-  
+  // 2. KPI 汇总：与月度同源，全部按 leads 明细计数
+  const totalInbound = db.prepare('SELECT COUNT(*) as c FROM leads').get().c;
+  const totalTransferred = db.prepare("SELECT COUNT(*) as c FROM leads WHERE status = 'transferred'").get().c;
+  const totalClaimed = db.prepare('SELECT COUNT(*) as c FROM leads WHERE is_claimed = 1').get().c;
+  const totalDeals = db.prepare("SELECT COUNT(*) as c FROM leads WHERE status = 'opportunity'").get().c;
+  const totalWon = db.prepare("SELECT COUNT(*) as c FROM leads WHERE status = 'closed_won'").get().c;
   const kpi = {
-    total_inbound: kpiBase.inbound + leadsExtra.inbound,
-    total_transferred: kpiBase.transferred + leadsExtra.transferred,
-    total_claimed: kpiBase.claimed + leadsExtra.claimed,
-    total_deals: kpiBase.deals,
-    total_won: kpiBase.won,
-    conversion_rate: (kpiBase.inbound + leadsExtra.inbound) > 0 ? +((kpiBase.transferred + leadsExtra.transferred) / (kpiBase.inbound + leadsExtra.inbound) * 100).toFixed(1) : 0,
-    claim_rate: (kpiBase.transferred + leadsExtra.transferred) > 0 ? +((kpiBase.claimed + leadsExtra.claimed) / (kpiBase.transferred + leadsExtra.transferred) * 100).toFixed(1) : 0,
+    total_inbound: totalInbound,
+    total_transferred: totalTransferred,
+    total_claimed: totalClaimed,
+    total_deals: totalDeals,
+    total_won: totalWon,
+    conversion_rate: totalInbound > 0 ? +(totalTransferred / totalInbound * 100).toFixed(1) : 0,
+    claim_rate: totalTransferred > 0 ? +(totalClaimed / totalTransferred * 100).toFixed(1) : 0,
   };
 
   // 3. CRM漏斗（去掉有效线索）
