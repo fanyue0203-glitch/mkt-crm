@@ -115,6 +115,11 @@
       <div class="kpi-value" id="kpi-rate">—</div>
       <div class="kpi-sub" id="kpi-rate-sub">—</div>
     </div>
+    <div class="kpi-card">
+      <div class="kpi-label">有效线索</div>
+      <div class="kpi-value" id="kpi-valid">—</div>
+      <div class="kpi-sub" id="kpi-valid-sub">—</div>
+    </div>
   </div>
 
   <!-- Section: 月度进线与转出趋势 -->
@@ -276,6 +281,11 @@ function renderDashboard(DATA) {
   document.getElementById('kpi-rate').innerHTML = K.conversion_rate+'<span style="font-size:14px;color:#5a6f8a;margin-left:2px">%</span>';
   const wonRate = K.total_transferred>0 ? (K.total_won/K.total_transferred*100).toFixed(1) : '0.0';
   document.getElementById('kpi-rate-sub').textContent = '转出→成单 '+wonRate+'%';
+  const kpiValidEl = document.getElementById('kpi-valid');
+  if (kpiValidEl) {
+    kpiValidEl.innerHTML = (K.total_valid||0).toLocaleString()+'<span style="font-size:14px;color:#5a6f8a;margin-left:4px">条</span>';
+    document.getElementById('kpi-valid-sub').textContent = '有效率 '+(K.valid_rate||0)+'%';
+  }
 
   // ===== 月度趋势 =====
   const maxRate = Math.max.apply(null, DATA.monthly.map(m=>m['转出率']||0).concat([10]));

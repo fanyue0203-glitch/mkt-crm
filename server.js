@@ -1505,53 +1505,45 @@ app.get('/api/history/:table/:id', (req, res) => {
 
 // ===== SDR Dashboard 聚合API =====
 app.get('/api/sdr/dashboard', (req, res) => {
-  // 1. 月度趋势：全部来自 leads 明细（单一来源，保证 Σ月度 == KPI 总量）
-  const inboundMonthly = db.prepare(`
-    SELECT strftime('%Y-%m', inbound_date) as month, COUNT(*) as inbound
-    FROM leads WHERE COALESCE(inbound_date,'') <> ''
-    GROUP BY month ORDER BY month
+  // 1. 月度趋势：以 2026 月度统计（玉平核定的《线索数据-新》）为唯一口径
+  //    明细表(leads)只用于下钻，不再参与月度汇总，避免两套数并存
+  const monthlyRows = db.prepare(`
+    SELECT month, inbound, valid, transferred, claimed FROM sdr_monthly_stats
+    WHERE month >= '2026-01' ORDER BY month
   `).all();
-  const transferMonthly = db.prepare(`
-    SELECT substr(transfer_date,1,7) as month, COUNT(*) as cnt
-    FROM leads WHERE status = 'transferred' AND COALESCE(transfer_date,'') <> ''
-    GROUP BY month ORDER BY month
-  `).all();
-  const claimMonthly = db.prepare(`
-    SELECT substr(transfer_date,1,7) as month, COUNT(*) as cnt
-    FROM leads WHERE is_claimed = 1 AND COALESCE(transfer_date,'') <> ''
-    GROUP BY month ORDER BY month
-  `).all();
-  const tMap = {}; transferMonthly.forEach(t => { tMap[t.month] = t.cnt; });
-  const cMap = {}; claimMonthly.forEach(t => { cMap[t.month] = t.cnt; });
-  const monthSet = new Set(inboundMonthly.map(m => m.month));
-  transferMonthly.forEach(t => {
-    if (!monthSet.has(t.month)) { inboundMonthly.push({ month: t.month, inbound: 0 }); monthSet.add(t.month); }
-  });
-  inboundMonthly.sort((a, b) => a.month.localeCompare(b.month));
-  const monthly = inboundMonthly.map(m => ({
+
+  const monthly = monthlyRows.map(m => ({
     label: m.month,
     month: parseInt(m.month.split('-')[1]) + '月',
     进线: m.inbound,
-    转出: tMap[m.month] || 0,
-    认领: cMap[m.month] || 0,
-    转出率: m.inbound > 0 ? +((tMap[m.month] || 0) / m.inbound * 100).toFixed(1) : 0,
+    转出: m.transferred,
+    认领: m.claimed,
+    有效: m.valid,
+    转出率: m.inbound > 0 ? +(m.transferred / m.inbound * 100).toFixed(1) : 0,
     year: parseInt(m.month.split('-')[0])
   }));
 
-  // 2. KPI 汇总：与月度同源，全部按 leads 明细计数
-  const totalInbound = db.prepare('SELECT COUNT(*) as c FROM leads').get().c;
-  const totalTransferred = db.prepare("SELECT COUNT(*) as c FROM leads WHERE status = 'transferred'").get().c;
-  const totalClaimed = db.prepare('SELECT COUNT(*) as c FROM leads WHERE is_claimed = 1').get().c;
-  const totalDeals = db.prepare("SELECT COUNT(*) as c FROM leads WHERE status = 'opportunity'").get().c;
-  const totalWon = db.prepare("SELECT COUNT(*) as c FROM leads WHERE status = 'closed_won'").get().c;
+  // 2. KPI 汇总：与月度同源（Σ月度 == KPI）
+  const sum = monthlyRows.reduce((a, m) => {
+    a.inbound += m.inbound; a.valid += m.valid; a.transferred += m.transferred; a.claimed += m.claimed;
+    return a;
+  }, { inbound: 0, valid: 0, transferred: 0, claimed: 0 });
+
+  const detailTotal = db.prepare('SELECT COUNT(*) as c FROM leads').get().c;
+  const detailTransferred = db.prepare("SELECT COUNT(*) as c FROM leads WHERE status = 'transferred'").get().c;
+
   const kpi = {
-    total_inbound: totalInbound,
-    total_transferred: totalTransferred,
-    total_claimed: totalClaimed,
-    total_deals: totalDeals,
-    total_won: totalWon,
-    conversion_rate: totalInbound > 0 ? +(totalTransferred / totalInbound * 100).toFixed(1) : 0,
-    claim_rate: totalTransferred > 0 ? +(totalClaimed / totalTransferred * 100).toFixed(1) : 0,
+    total_inbound: sum.inbound,
+    total_transferred: sum.transferred,
+    total_claimed: sum.claimed,
+    total_valid: sum.valid,
+    detail_inbound: detailTotal,
+    detail_transferred: detailTransferred,
+    total_deals: db.prepare("SELECT COUNT(*) as c FROM leads WHERE status = 'opportunity'").get().c,
+    total_won: db.prepare("SELECT COUNT(*) as c FROM leads WHERE status = 'closed_won'").get().c,
+    conversion_rate: sum.inbound > 0 ? +(sum.transferred / sum.inbound * 100).toFixed(1) : 0,
+    valid_rate: sum.inbound > 0 ? +(sum.valid / sum.inbound * 100).toFixed(1) : 0,
+    claim_rate: sum.transferred > 0 ? +(sum.claimed / sum.transferred * 100).toFixed(1) : 0,
   };
 
   // 3. CRM漏斗（去掉有效线索）

@@ -143,7 +143,7 @@ const tx2 = db.transaction((rows) => {
 tx2(weibanRows);
 
 // 转出阶段回填（李端/朱江 能对上 leads，其余 3 人标注查无记录）
-for (const f of ['ceo_stage_transfers.sql', 'ceo_stage_transfers_v2.sql', 'ceo_events_speaker_fix.sql', 'ceo_events_sync_from_stage.sql', 'octo_accounts_fix.sql']) {
+for (const f of ['ceo_stage_transfers.sql', 'ceo_stage_transfers_v2.sql', 'ceo_events_speaker_fix.sql', 'ceo_events_sync_from_stage.sql', 'octo_accounts_fix.sql', 'sdr_monthly_2026.sql']) {
   try {
     const sqlFile = readFileSync(join(__dirname, '..', 'seeds', f), 'utf8');
     db.exec(sqlFile);
