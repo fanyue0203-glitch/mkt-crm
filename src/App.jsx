@@ -1,5 +1,5 @@
 import React, { useEffect, useSyncExternalStore, useState } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useParams, useNavigate } from 'react-router-dom';
 import { getHeader, subscribeHeader, setHeader } from './api.js';
 import Sidebar from './components/Sidebar.jsx';
 import Modal from './components/Modal.jsx';
@@ -24,6 +24,7 @@ import ImportPage from './pages/ImportPage.jsx';
 import MarketingCampaign, { MarketingLeads, MarketingLeadDetail, MarketingInsight, MarketingEventLeads } from './pages/MarketingCampaign.jsx';
 import MarketingRegDashboard from './pages/MarketingRegDashboard.jsx';
 import EventReview from './pages/EventReview.jsx';
+import { ContentMarketingDetail } from './pages/ContentMarketing.jsx';
 
 
 // ===== 登录守卫（2026-11-17）：未登录一律跳到 /login =====
@@ -57,6 +58,14 @@ function Header() {
       <div className="header-actions">{header.actions}</div>
     </div>
   );
+}
+
+// 内容营销明细二级页：/marketing-campaign/content/:tier
+function ContentDetailRoute() {
+  const { tier } = useParams();
+  const navigate = useNavigate();
+  const nav = (p) => navigate(p);
+  return <ContentMarketingDetail nav={nav} tier={tier || 'wecom'} />;
 }
 
 export default function App() {
@@ -97,6 +106,7 @@ export default function App() {
             <Route path="/marketing-campaign/events/:campaign" element={<MarketingEventLeads />} />
             <Route path="/marketing-campaign/leads" element={<MarketingLeads />} />
             <Route path="/marketing-campaign/leads/:id" element={<MarketingLeadDetail />} />
+            <Route path="/marketing-campaign/content/:tier" element={<ContentDetailRoute />} />
             <Route path="/marketing-campaign/insight" element={<MarketingInsight />} />
             <Route path="/marketing-campaign/registration" element={<MarketingRegDashboard />} />
             <Route path="/marketing-campaign/event-review" element={<EventReview />} />

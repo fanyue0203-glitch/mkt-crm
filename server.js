@@ -6,6 +6,7 @@ import { join, dirname, extname } from 'path';
 import { fileURLToPath } from 'url';
 import db from './db.js';
 import setMarketingCampaignRoutes from './routes-marketing-campaign.js';
+import setMarketingContentRoutes from './routes-marketing-content.js';
 import setTagSystemRoutes from './routes-tag-system.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -420,18 +421,57 @@ app.get('/api/stats', (req, res) => {
 });
 
 // ===== CEO获客客户明细（微伴客户）=====
+// ===== CEO 客户级漏斗（阶段下钻，数据源 ceo_customer_stage）=====
+app.get('/api/ceo/stage/summary', (req, res) => {
+  try {
+    const byStage = db.prepare(`SELECT stage, COUNT(*) as count FROM ceo_customer_stage GROUP BY stage ORDER BY count DESC`).all();
+    const byActivity = db.prepare(`SELECT activity, stage, COUNT(*) as count FROM ceo_customer_stage GROUP BY activity, stage`).all();
+    const total = db.prepare(`SELECT COUNT(*) as c FROM ceo_customer_stage`).get().c;
+    res.json({ total, byStage, byActivity });
+  } catch (e) { res.json({ total: 0, byStage: [], byActivity: [], error: e.message }); }
+});
+
+app.get('/api/ceo/stage/detail', (req, res) => {
+  const { stage, activity, limit } = req.query;
+  const where = [], args = [];
+  if (stage) { where.push('stage = ?'); args.push(stage); }
+  if (activity) { where.push('activity = ?'); args.push(activity); }
+  const sql = `SELECT id, activity, nickname, contact_name, company_name, phone, stage,
+                      add_time, apply_time, open_time, transfer_time, transfer_lead_id,
+                      transfer_company, match_basis
+               FROM ceo_customer_stage
+               ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+               ORDER BY CASE stage WHEN '已转出' THEN 0 WHEN '已开通' THEN 1 WHEN '已申请OCTO' THEN 2 ELSE 3 END,
+                        add_time DESC
+               LIMIT ?`;
+  args.push(Math.min(Number(limit) || 1000, 3000));
+  try {
+    const rows = db.prepare(sql).all(...args);
+    res.json({ count: rows.length, stage: stage || null, activity: activity || null, rows });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 app.get('/api/ceo/customers', (req, res) => {
   const { event_id, page = 1, limit = 50, search } = req.query;
-  let sql = `SELECT w.id, w.nickname as wechat_nickname, w.contact_name, w.contact_title,
-    w.company_name, w.phone, w.product, w.tags, w.status, w.add_time, w.last_chat_time,
+  let sql = `SELECT w.id, w.nickname as wechat_nickname,
+    COALESCE(NULLIF(w.contact_name,''), s.contact_name, '') as contact_name,
+    w.contact_title,
+    COALESCE(NULLIF(w.company_name,''), s.company_name, '') as company_name,
+    COALESCE(NULLIF(w.phone,''), s.phone, '') as phone,
+    w.product, w.tags, w.status, w.add_time, w.last_chat_time,
     w.customer_service as owner, w.assigned_to, w.requirement, w.notes, w.add_channel as source_detail,
-    w.event_id, e.name as event_name, 'weiban' as source
-    FROM ceo_event_weiban w JOIN ceo_events e ON w.event_id = e.id WHERE 1=1`;
+    w.event_id, e.name as event_name, 'weiban' as source,
+    COALESCE(s.stage, '加微') as stage, s.match_basis, s.open_time, s.apply_time
+    FROM ceo_event_weiban w
+    JOIN ceo_events e ON w.event_id = e.id
+    LEFT JOIN ceo_customer_stage s ON s.nickname = w.nickname AND s.activity = e.name
+    WHERE 1=1`;
   const params = {};
   if (event_id) { sql += ' AND w.event_id = @event_id'; params.event_id = +event_id; }
   if (search) { sql += ' AND (w.nickname LIKE @s OR w.contact_name LIKE @s OR w.company_name LIKE @s OR w.tags LIKE @s OR w.phone LIKE @s OR w.product LIKE @s)'; params.s = '%' + search + '%'; }
   sql += ' ORDER BY w.add_time DESC';
-  const total = db.prepare(sql.replace(/SELECT w\.id[\s\S]*?FROM/, 'SELECT COUNT(*) as c FROM')).get(params).c;
+  const countSql = sql.replace(/SELECT [\s\S]*?FROM ceo_event_weiban w/, 'SELECT COUNT(*) as c FROM ceo_event_weiban w');
+  const total = db.prepare(countSql).get(params).c;
   sql += ' LIMIT @limit OFFSET @offset';
   params.limit = +limit; params.offset = (+page - 1) * +limit;
   const rows = db.prepare(sql).all(params);
@@ -1253,6 +1293,31 @@ app.get('/api/leads/funnel', (req, res) => {
   });
 });
 
+// ===== 线索明细钻取（看板点条目 → 列出具体线索）=====
+app.get('/api/leads/detail', (req, res) => {
+  const { status, source, product, team, month, sales, follow, phone, name, company, limit } = req.query;
+  const where = [], args = [];
+  if (status) { where.push('status = ?'); args.push(status); }
+  if (phone) { where.push('phone = ?'); args.push(phone); }
+  if (name) { where.push('contact_name LIKE ?'); args.push('%' + name + '%'); }
+  if (company) { where.push('company_name LIKE ?'); args.push('%' + company + '%'); }
+  if (source) { where.push('source_channel = ?'); args.push(source); }
+  if (product) { where.push('product = ?'); args.push(product); }
+  if (team) { where.push('team = ?'); args.push(team); }
+  if (sales) { where.push('assigned_to = ?'); args.push(sales); }
+  if (month) { where.push("substr(inbound_date,1,7) = ?"); args.push(month); }
+  const sql = `SELECT id, company_name, company_short_name, contact_name, contact_title, phone,
+                      source_channel, source_detail, product, industry, team, assigned_to,
+                      status, is_claimed, inbound_date, transfer_date, deal_amount
+               FROM leads ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+               ORDER BY COALESCE(NULLIF(transfer_date,''), inbound_date) DESC, id DESC
+               LIMIT ?`;
+  args.push(Math.min(Number(limit) || 500, 5000));
+  let rows = [];
+  try { rows = db.prepare(sql).all(...args); } catch (e) { return res.status(500).json({ error: e.message }); }
+  res.json({ count: rows.length, filters: { status, source, product, team, month, sales }, rows });
+});
+
 app.get('/api/leads/:id', (req, res) => {
   const row = db.prepare('SELECT * FROM leads WHERE id = ?').get(req.params.id);
   if (!row) return res.status(404).json({ error: '线索不存在' });
@@ -1769,6 +1834,7 @@ app.post('/api/sdr/count-transfer', (req, res) => {
 
 // ===== 市场营销活动获客板块路由 =====
 setMarketingCampaignRoutes(app, db);
+setMarketingContentRoutes(app, db);
 setTagSystemRoutes(app, db);
 
 // ===== SDR Dashboard 看板页面（iframe嵌入用，线索转化→数据看板tab）=====

@@ -29,7 +29,7 @@ export default function Sidebar() {
             <span className="icon">🔄</span>线索转化漏斗
           </NavLink>
           <NavLink to="/marketing-campaign" className={navItemClass} data-page="marketing-campaign">
-            <span className="icon">📣</span>市场营销活动获客
+            <span className="icon">📣</span>市场营销获客
           </NavLink>
           <NavLink to="/marketing-campaign/event-review" className={navItemClass} data-page="marketing-event-review">
             <span className="icon">📈</span>营销大会复盘

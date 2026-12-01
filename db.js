@@ -191,6 +191,51 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_mcl_province ON marketing_campaign_leads(province);
   CREATE INDEX IF NOT EXISTS idx_mcl_created_date ON marketing_campaign_leads(created_date);
 
+  -- 内容营销获客（三 tier：wecom 1822 / retained 1089 / transferred 416）
+  CREATE TABLE IF NOT EXISTS marketing_content_leads (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    tier TEXT NOT NULL,
+    created_date TEXT DEFAULT '',
+    contact_name TEXT DEFAULT '',
+    nickname TEXT DEFAULT '',
+    company_name TEXT DEFAULT '',
+    phone TEXT DEFAULT '',
+    email TEXT DEFAULT '',
+    industry_raw TEXT DEFAULT '',
+    industry_group TEXT DEFAULT '',
+    need_text TEXT DEFAULT '',
+    channel TEXT DEFAULT '',
+    wecom_source TEXT DEFAULT '',
+    owner TEXT DEFAULT '',
+    tags TEXT DEFAULT '',
+    province TEXT DEFAULT '',
+    city TEXT DEFAULT '',
+    imported_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(tier, phone, company_name)
+  );
+  CREATE INDEX IF NOT EXISTS idx_mcl2_tier ON marketing_content_leads(tier);
+  CREATE INDEX IF NOT EXISTS idx_mcl2_owner ON marketing_content_leads(owner);
+  CREATE INDEX IF NOT EXISTS idx_mcl2_channel ON marketing_content_leads(channel);
+
+  -- 大会展位意向咨询客户（54 条，关联主表）
+  CREATE TABLE IF NOT EXISTS marketing_booth_intents (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    lead_id INTEGER,
+    company_name TEXT NOT NULL DEFAULT '',
+    industry TEXT DEFAULT '',
+    demand_product TEXT DEFAULT '',
+    demand_stage TEXT DEFAULT '',
+    demand_desc TEXT DEFAULT '',
+    receiver TEXT DEFAULT '',
+    follower TEXT DEFAULT '',
+    deal_probability TEXT DEFAULT '',
+    expected_ppl TEXT DEFAULT '',
+    source TEXT DEFAULT '',
+    matched INTEGER DEFAULT 0,
+    imported_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_mbi_lead ON marketing_booth_intents(lead_id);
+
   CREATE TABLE IF NOT EXISTS edit_history (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     table_name TEXT NOT NULL,
