@@ -104,8 +104,8 @@ console.log(`💾 已备份：${path.basename(bak)}`);
 
 const ins = db.prepare(`INSERT INTO marketing_campaign_leads
   (created_date, industry_raw, contact_name, company_name, needs_text, campaign_name, registrar, phone, province, city,
-   industry_group, product_interest, source_type, customer_type, lead_type)
-  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
+   industry_group, product_interest, source_type, customer_type)
+  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
 
 const tx = db.transaction(() => {
   db.prepare("DELETE FROM marketing_campaign_leads WHERE campaign_name = ?").run(CAMPAIGN);
@@ -113,7 +113,7 @@ const tx = db.transaction(() => {
   for (const r of records) {
     ins.run(
       CREATED_DATE, r.industry_raw, r.contact_name, r.company_name, '', CAMPAIGN, '市场部公共', '', '', '',
-      r.industry_group, '', SOURCE_TYPE, r.industry_raw, '留资'
+      r.industry_group, '', SOURCE_TYPE, r.industry_raw
     );
     n++;
   }
