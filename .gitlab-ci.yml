@@ -133,3 +133,32 @@ import_ceo_events_missing2:
       fi
       echo "===== 2) 写入 2 场活动（ON CONFLICT DO NOTHING，幂等）====="
       node -e "const D=require('better-sqlite3');const fs=require('fs');const db=new D('/opt/mkt-crm/data/mkt-crm.db');db.exec(fs.readFileSync('/opt/mkt-crm/scripts/seed-ceo-events-2.sql','utf8'));const n=db.prepare('SELECT COUNT(*) c FROM ceo_events').get().c;console.log('ceo_events 总数:',n);for(const id of [11,12]){const r=db.prepare('SELECT id,name,date,audience_count FROM ceo_events WHERE id=?').get(id);console.log(r||('缺 id='+id));}db.close();"
+
+# ===== CEO 客户级漏斗底表导入（commit 带 [import-ceo-stage] 触发一次）=====
+import_ceo_stage:
+  stage: deploy
+  needs: [build]
+  tags:
+    - crm
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main" && $CI_COMMIT_MESSAGE =~ /\[import-ceo-stage\]/'
+  script:
+    - |
+      set -euo pipefail
+      if [[ "${CI_DISPOSABLE_ENVIRONMENT:-}" == true || ! -f /opt/mkt-crm/scripts/import-ceo-stage.mjs ]]; then
+        echo "需在 mkt-crm 生产机 runner 上执行，且 /opt/mkt-crm 已就绪" >&2
+        exit 1
+      fi
+      cd /opt/mkt-crm
+      echo "===== 1) dry-run ====="
+      node scripts/import-ceo-stage.mjs
+      echo "===== 2) 备份数据库 ====="
+      if [[ "$(id -u)" == 0 ]]; then
+        /bin/bash scripts/deploy-ubuntu.sh backup
+      else
+        sudo -n /bin/bash scripts/deploy-ubuntu.sh backup
+      fi
+      echo "===== 3) 正式导入 ====="
+      node scripts/import-ceo-stage.mjs --apply
+      echo "===== 4) 校验 ====="
+      node -e "const D=require('better-sqlite3');const db=new D('/opt/mkt-crm/data/mkt-crm.db');for(const t of ['ceo_customer_stage','ceo_event_weiban']){console.log(t+':', db.prepare('SELECT COUNT(*) c FROM '+t).get().c)};for(const r of db.prepare('SELECT stage,COUNT(*) c FROM ceo_customer_stage GROUP BY stage').all()){console.log('  '+r.stage+': '+r.c)};db.close();"

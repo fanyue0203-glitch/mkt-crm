@@ -21,19 +21,22 @@ export default function CeoEvents() {
     api('/api/events').then(d => setData(d)).catch(e => setError(e));
   }, []);
 
-  // 活码加微下钻：拉客户级明细（本模块唯一的客户级数据源）
+  // 下钻数据：加微走微伴客户表，申请/开通/转出走客户级阶段表
   useEffect(() => {
-    if (!drill || drill.key !== 'wechat' || !data) return;
+    if (!drill) return;
     setDrillRows(null);
-    api('/api/ceo/customers?limit=2000&page=1')
-      .then(d => {
-        const evs = (data.data || [])
-          .filter(e => (e.topic || '').includes('CEO获客') || e.key_messages === '吴明辉(CEO)')
-          .map(e => String(e.id));
-        setDrillRows((d.data || []).filter(r => evs.includes(String(r.event_id))));
-      })
+    if (drill.key === 'wechat') {
+      api('/api/ceo/customers?limit=2000&page=1')
+        .then(d => setDrillRows(d.data || []))
+        .catch(() => setDrillRows([]));
+      return;
+    }
+    const STAGE = { apply: '已申请OCTO', open: '已开通', sql: '已转出' }[drill.key];
+    if (!STAGE) { setDrillRows([]); return; }
+    api(`/api/ceo/stage/detail?stage=${encodeURIComponent(STAGE)}&limit=3000`)
+      .then(d => setDrillRows(d.rows || []))
       .catch(() => setDrillRows([]));
-  }, [drill, data]);
+  }, [drill]);
 
   if (error) return <Err error={error} />;
   if (!data) return <Loading />;
@@ -197,21 +200,66 @@ export default function CeoEvents() {
                   </table>
                 )}
               </div>
-            ) : (
+            ) : drill.key === 'events' ? (
               <div className="card-body" style={{ overflow:'auto', padding:0 }}>
                 <table>
                   <thead>
                     <tr>
                       <th>活动</th><th>日期</th><th>出席人</th>
-                      <th style={{ background: drill.key === 'events' ? undefined : 'rgba(59,130,246,.12)' }}>
-                        {drill.key === 'events' ? '加微' :
-                         drill.key === 'apply' ? 'OCTO申请' :
-                         drill.key === 'open' ? '审核开通' : '转出销售'}
-                      </th>
-                      {drill.key === 'events' && <><th>申请</th><th>开通</th><th>转出</th></>}
+                      <th>加微</th><th>申请</th><th>开通</th><th>转出</th>
                       <th>逐客户明细</th>
                     </tr>
                   </thead>
+                  <tbody>
+                    {ceo.map(e => (
+                      <tr key={e.id}>
+                        <td><strong>{e.name}</strong></td>
+                        <td>{e.date || '—'}</td>
+                        <td style={{ fontSize:12 }}>{e.key_messages || '—'}</td>
+                        <td>{e.wechat_followers || 0}</td>
+                        <td>{e.registrations || 0}</td>
+                        <td>{e.activations || 0}</td>
+                        <td>{e.sql_count || 0}</td>
+                        <td style={{ fontSize:12 }}>
+                          <span style={{ cursor:'pointer', color:'var(--accent)' }}
+                                onClick={() => navigate(`/ceo-events/customers?event=${e.id}`)}>客户明细 →</span>
+                        </td>
+                      </tr>
+                    ))}
+                    <tr style={{ background:'var(--bg-elev)', fontWeight:700 }}>
+                      <td>合计</td><td>—</td><td>—</td><td>{tReg}</td><td>{tLeads}</td><td>{tMql}</td><td>{tSql}</td><td>—</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="card-body" style={{ overflow:'auto', padding:0 }}>
+                {!drillRows ? <div style={{ padding:24, textAlign:'center', color:'var(--text-muted)' }}>加载中...</div> : (
+                  <table>
+                    <thead>
+                      <tr><th>微信昵称</th><th>姓名</th><th>公司</th><th>手机</th><th>所属活动</th><th>阶段</th><th>时间</th><th>匹配依据</th></tr>
+                    </thead>
+                    <tbody>
+                      {drillRows.length ? drillRows.map((r, i) => (
+                        <tr key={r.id || i}>
+                          <td>{r.nickname || '—'}</td>
+                          <td>{r.contact_name || '—'}</td>
+                          <td>{r.company_name || '—'}</td>
+                          <td>{r.phone || '—'}</td>
+                          <td style={{ fontSize:12 }}>{r.activity || '—'}</td>
+                          <td style={{ fontSize:12 }}>{r.stage || '—'}</td>
+                          <td style={{ fontSize:12 }}>{r.open_time || r.apply_time || r.transfer_time || r.add_time || '—'}</td>
+                          <td style={{ fontSize:11, color:'var(--text-muted)' }}>{r.match_basis || '—'}</td>
+                        </tr>
+                      )) : <tr><td colSpan="8" style={{ textAlign:'center', color:'var(--text-muted)', padding:20 }}>该阶段暂无客户级数据</td></tr>}
+                    </tbody>
+                  </table>
+                )}
+                <div style={{ padding:'10px 14px', fontSize:12, color:'var(--text-muted)', borderTop:'1px solid var(--border)' }}>
+                  数据源：千寻 2026-12-01 交付的客户级漏斗底表（{drillRows ? drillRows.length : 0} 条）。申请/开通是按「微信昵称 = 申请表昵称」匹配的，<strong>存在撞名，匹配依据列已标注</strong>，不代表 100% 准确。
+                </div>
+              </div>
+            )}
                   <tbody>
                     {ceo.map(e => {
                       const val = drill.key === 'apply' ? (e.registrations || 0)

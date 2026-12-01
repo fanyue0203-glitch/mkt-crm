@@ -420,6 +420,36 @@ app.get('/api/stats', (req, res) => {
 });
 
 // ===== CEO获客客户明细（微伴客户）=====
+// ===== CEO 客户级漏斗（阶段下钻，数据源 ceo_customer_stage）=====
+app.get('/api/ceo/stage/summary', (req, res) => {
+  try {
+    const byStage = db.prepare(`SELECT stage, COUNT(*) as count FROM ceo_customer_stage GROUP BY stage ORDER BY count DESC`).all();
+    const byActivity = db.prepare(`SELECT activity, stage, COUNT(*) as count FROM ceo_customer_stage GROUP BY activity, stage`).all();
+    const total = db.prepare(`SELECT COUNT(*) as c FROM ceo_customer_stage`).get().c;
+    res.json({ total, byStage, byActivity });
+  } catch (e) { res.json({ total: 0, byStage: [], byActivity: [], error: e.message }); }
+});
+
+app.get('/api/ceo/stage/detail', (req, res) => {
+  const { stage, activity, limit } = req.query;
+  const where = [], args = [];
+  if (stage) { where.push('stage = ?'); args.push(stage); }
+  if (activity) { where.push('activity = ?'); args.push(activity); }
+  const sql = `SELECT id, activity, nickname, contact_name, company_name, phone, stage,
+                      add_time, apply_time, open_time, transfer_time, transfer_lead_id,
+                      transfer_company, match_basis
+               FROM ceo_customer_stage
+               ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+               ORDER BY CASE stage WHEN '已转出' THEN 0 WHEN '已开通' THEN 1 WHEN '已申请OCTO' THEN 2 ELSE 3 END,
+                        add_time DESC
+               LIMIT ?`;
+  args.push(Math.min(Number(limit) || 1000, 3000));
+  try {
+    const rows = db.prepare(sql).all(...args);
+    res.json({ count: rows.length, stage: stage || null, activity: activity || null, rows });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 app.get('/api/ceo/customers', (req, res) => {
   const { event_id, page = 1, limit = 50, search } = req.query;
   let sql = `SELECT w.id, w.nickname as wechat_nickname, w.contact_name, w.contact_title,
