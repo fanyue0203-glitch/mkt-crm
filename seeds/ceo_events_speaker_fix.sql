@@ -11,3 +11,10 @@ UPDATE ceo_events
        topic = 'CEO获客·姜平出席',
        updated_at = datetime('now','localtime')
  WHERE id = 11;
+
+-- CAIO峰会（id=5）主讲人是刘静（2026-12-01 玉平确认）
+UPDATE ceo_events
+   SET key_messages = '刘静',
+       topic = 'CEO获客·刘静出席',
+       updated_at = datetime('now','localtime')
+ WHERE id = 5;
