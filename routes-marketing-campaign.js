@@ -159,10 +159,41 @@ app.get('/api/marketing-campaign/leads', (req, res) => {
       return String(a[sort] || '').localeCompare(String(b[sort] || ''), 'zh') * sortDir;
     });
 
-    const total = rows.length;
+    // ===== 展位意向客户置顶（仅活动原表入口，且未做筛选/搜索时）=====
+    const noFilter = !industry_group && !source_type && !product && !province && !city && !region && !month && !registrar && !customer_type && !q;
+    let boothMap = {};
+    if (campaign && noFilter) {
+      try {
+        const bs = db.prepare('SELECT * FROM marketing_booth_intents ORDER BY matched DESC, id ASC').all();
+        for (const b of bs) {
+          const key = String(b.company_name || '').trim();
+          if (key) (boothMap[key] = boothMap[key] || []).push(b);
+        }
+      } catch (e) { boothMap = {}; }
+    }
+    const isBooth = (r) => !!(campaign && noFilter && boothMap[String(r.company_name || '').trim()]);
+    const pinned = [], rest = [];
+    for (const r of rows) (isBooth(r) ? pinned : rest).push(r);
+    pinned.sort((a, b) => String(a.company_name || '').localeCompare(String(b.company_name || ''), 'zh') || a.id - b.id);
+    const ordered = pinned.concat(rest);
+
+    const total = ordered.length;
     const p = Math.max(1, +page), sz = Math.min(200, Math.max(1, +size));
-    const data = rows.slice((p - 1) * sz, p * sz).map(r => ({ ...r, region: mclRegionOf(r.province), month: mclParseMonth(r.created_date) }));
-    res.json({ total, page: p, size: sz, pages: Math.ceil(total / sz) || 1, data });
+    const data = ordered.slice((p - 1) * sz, p * sz).map(r => {
+      const biz = boothMap[String(r.company_name || '').trim()] || [];
+      const b0 = biz[0];
+      return {
+        ...r,
+        region: mclRegionOf(r.province),
+        month: mclParseMonth(r.created_date),
+        booth_pinned: biz.length > 0,
+        booth_demand: b0 ? [b0.demand_product, b0.demand_desc].filter(Boolean).join('｜') : '',
+        booth_stage: b0 ? (b0.demand_stage || '') : '',
+        booth_receiver: b0 ? (b0.receiver || '') : '',
+        booth_expected: b0 ? (b0.expected_ppl || '') : '',
+      };
+    });
+    res.json({ total, page: p, size: sz, pages: Math.ceil(total / sz) || 1, boothPinned: pinned.length, data });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -255,7 +286,12 @@ app.get('/api/marketing-campaign/leads/:id', (req, res) => {
   const row = db.prepare('SELECT * FROM marketing_campaign_leads WHERE id = ?').get(+req.params.id);
   if (!row) return res.status(404).json({ error: '不存在' });
   const history = db.prepare("SELECT * FROM edit_history WHERE table_name = 'marketing_campaign_leads' AND record_id = ? ORDER BY edited_at DESC LIMIT 50").all(+req.params.id);
-  res.json({ ...row, region: mclRegionOf(row.province), month: mclParseMonth(row.created_date), history });
+  // 关联展位意向（按企业名称）
+  let booth = [];
+  try {
+    booth = db.prepare('SELECT * FROM marketing_booth_intents WHERE TRIM(company_name) = TRIM(?) ORDER BY id ASC').all(String(row.company_name || ''));
+  } catch (e) { booth = []; }
+  res.json({ ...row, region: mclRegionOf(row.province), month: mclParseMonth(row.created_date), history, booth });
 });
 
 // ===== 7. 编辑（标签人工修正 + 留痕）=====
