@@ -15,10 +15,14 @@ SELECT e.name, w.nickname, '', '', '', '加微', w.add_time,
 
 -- 2) 用阶段表回写每场活动的四个数（加微 / 申请 / 开通 / 转出）
 UPDATE ceo_events
-   SET wechat_followers = (
-         SELECT COUNT(*) FROM ceo_customer_stage s
-          WHERE s.activity = ceo_events.name AND (s.stage = '加微' OR COALESCE(s.add_time,'') <> '')
-       ),
+   SET wechat_followers = CASE
+         WHEN (SELECT COUNT(*) FROM ceo_event_weiban w WHERE w.event_id = ceo_events.id) > 0
+           THEN (SELECT COUNT(*) FROM ceo_event_weiban w WHERE w.event_id = ceo_events.id)
+         ELSE (SELECT COUNT(*) FROM ceo_customer_stage s
+                WHERE s.activity = ceo_events.name
+                  AND s.stage = '加微'
+                  AND COALESCE(s.add_time,'') NOT IN ('', '无活码'))
+       END,
        registrations = (
          SELECT COUNT(*) FROM ceo_customer_stage s
           WHERE s.activity = ceo_events.name AND s.stage = '已申请OCTO'
