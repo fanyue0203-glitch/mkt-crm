@@ -24,7 +24,6 @@ import ImportPage from './pages/ImportPage.jsx';
 import MarketingCampaign, { MarketingLeads, MarketingLeadDetail, MarketingInsight, MarketingEventLeads } from './pages/MarketingCampaign.jsx';
 import MarketingRegDashboard from './pages/MarketingRegDashboard.jsx';
 import EventReview from './pages/EventReview.jsx';
-import TagSystem from './pages/TagSystem.jsx';
 import { ContentMarketingDetail } from './pages/ContentMarketing.jsx';
 
 
@@ -112,7 +111,6 @@ export default function App() {
             <Route path="/marketing-campaign/registration" element={<MarketingRegDashboard />} />
             <Route path="/marketing-campaign/event-review" element={<EventReview />} />
             <Route path="/funnel" element={<Funnel />} />
-            <Route path="/tag-system" element={<TagSystem />} />
             <Route path="/import" element={<ImportPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

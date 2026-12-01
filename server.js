@@ -406,7 +406,7 @@ app.get('/api/stats', (req, res) => {
   const monthlyTrend = db.prepare(`
     SELECT strftime('%Y-%m', inbound_date) as month,
            COUNT(*) as total,
-           SUM(CASE WHEN status = 'transferred' THEN 1 ELSE 0 END) as transferred
+           SUM(CASE WHEN status IN ('qualified','opportunity','closed_won','transferred','已转出') OR (transfer_date IS NOT NULL AND transfer_date != '') THEN 1 ELSE 0 END) as transferred
     FROM leads WHERE inbound_date != '' AND inbound_date IS NOT NULL
     GROUP BY month ORDER BY month
   `).all();
@@ -1662,7 +1662,7 @@ app.get('/api/sdr/dashboard', (req, res) => {
   if (otherSum > 0) channelsFinal['其他'] = (channelsFinal['其他']||0) + otherSum;
 
   // 5. 产品分布（转出线索qualified+），关键词模糊归一化
-  const productRows = db.prepare(`SELECT product as name, COUNT(*) as count FROM leads WHERE product != '' AND product IS NOT NULL AND status='transferred' AND transfer_date != '' GROUP BY product ORDER BY count DESC`).all();
+  const productRows = db.prepare(`SELECT product as name, COUNT(*) as count FROM leads WHERE product != '' AND product IS NOT NULL AND (status IN ('qualified','opportunity','closed_won','transferred','已转出') OR (transfer_date IS NOT NULL AND transfer_date != '')) GROUP BY product ORDER BY count DESC`).all();
   const products = {};
   function mapProduct(raw) {
     const p = raw.trim();
@@ -1739,7 +1739,7 @@ app.get('/api/sdr/dashboard', (req, res) => {
 
   // 8. 最近转出线索（从leads表查，优先有transfer_date的qualified+）
   let recentLeads = db.prepare(`SELECT transfer_date as date, company_name as company, product, source_channel as source, assigned_to as sales, team as dept, status
-    FROM leads WHERE status='transferred' AND transfer_date != ''
+    FROM leads WHERE (status IN ('qualified','opportunity','closed_won','transferred','已转出') OR transfer_date != '') AND transfer_date != ''
     ORDER BY transfer_date DESC, created_at DESC LIMIT 20`).all();
   
   // 如果leads表中转出线索不足20条，补充基线最近线索
