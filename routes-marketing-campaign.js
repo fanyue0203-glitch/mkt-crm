@@ -713,7 +713,8 @@ const MC_EVENT_HIGHLIGHT = {
 // 只统计「线下活动」来源的活动（其余为报告下载/公众号等，不属活动）
 app.get('/api/marketing-campaign/events', (req, res) => {
   try {
-    const rows = mclRows().filter(r => (r.source_type || '') === '线下活动' && r.campaign_name);
+    const ONLY = '2026AI·营销大会';
+    const rows = mclRows().filter(r => (r.source_type || '') === '线下活动' && r.campaign_name === ONLY);
     const map = new Map();
     for (const r of rows) {
       const k = r.campaign_name;
