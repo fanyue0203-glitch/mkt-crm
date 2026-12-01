@@ -313,6 +313,77 @@ app.post('/api/marketing-campaign/leads', (req, res) => {
   }
 });
 
+// ===== 运维：按活动清空（仅管理员 KEY 可用，须带 confirm）=====
+// POST /api/marketing-campaign/admin/purge-campaign
+// body: { campaign_name, confirm: "PURGE", dry_run?: true }
+app.post('/api/marketing-campaign/admin/purge-campaign', (req, res) => {
+  try {
+    if (req.apiClient !== '千寻') return res.status(403).json({ error: '仅管理员密钥可执行清空操作' });
+    const b = req.body || {};
+    const name = String(b.campaign_name || '').trim();
+    if (!name) return res.status(400).json({ error: 'campaign_name 必填' });
+    if (b.confirm !== 'PURGE') return res.status(400).json({ error: '必须传 confirm="PURGE" 才允许清空' });
+    const cnt = db.prepare('SELECT COUNT(*) c FROM marketing_campaign_leads WHERE campaign_name = ?').get(name).c;
+    if (b.dry_run) return res.json({ ok: true, dry_run: true, campaign_name: name, would_delete: cnt });
+    const info = db.prepare('DELETE FROM marketing_campaign_leads WHERE campaign_name = ?').run(name);
+    console.log(`[admin] ${req.apiClient} 清空活动「${name}」共 ${info.changes} 条`);
+    res.json({ ok: true, campaign_name: name, deleted: info.changes });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ===== 运维：批量导入（仅管理员 KEY，须带 confirm，单事务）=====
+// POST /api/marketing-campaign/admin/bulk-import
+// body: { campaign_name, replace: true, confirm: "IMPORT", rows: [...] }
+app.post('/api/marketing-campaign/admin/bulk-import', (req, res) => {
+  try {
+    if (req.apiClient !== '千寻') return res.status(403).json({ error: '仅管理员密钥可执行批量导入' });
+    const b = req.body || {};
+    const name = String(b.campaign_name || '').trim();
+    const rows = Array.isArray(b.rows) ? b.rows : [];
+    if (!name) return res.status(400).json({ error: 'campaign_name 必填' });
+    if (b.confirm !== 'IMPORT') return res.status(400).json({ error: '必须传 confirm="IMPORT" 才允许导入' });
+    if (!rows.length) return res.status(400).json({ error: 'rows 为空' });
+    if (rows.length > 5000) return res.status(400).json({ error: '单次最多 5000 条' });
+
+    const ins = db.prepare(`INSERT INTO marketing_campaign_leads
+      (created_date, industry_raw, contact_name, company_name, needs_text, campaign_name, registrar, phone, province, city,
+       industry_group, product_interest, source_type, customer_type)
+      VALUES (@created_date,@industry_raw,@contact_name,@company_name,@needs_text,@campaign_name,@registrar,@phone,@province,@city,
+              @industry_group,@product_interest,@source_type,@customer_type)`);
+
+    const before = db.prepare('SELECT COUNT(*) c FROM marketing_campaign_leads WHERE campaign_name = ?').get(name).c;
+    let deleted = 0, inserted = 0;
+    const tx = db.transaction(() => {
+      if (b.replace) {
+        deleted = db.prepare('DELETE FROM marketing_campaign_leads WHERE campaign_name = ?').run(name).changes;
+      }
+      for (const r of rows) {
+        ins.run({
+          created_date: r.created_date || '',
+          industry_raw: r.industry_raw || '',
+          contact_name: r.contact_name || '(未填姓名)',
+          company_name: r.company_name || '',
+          needs_text: r.needs_text || '',
+          campaign_name: name,
+          registrar: r.registrar || '',
+          phone: r.phone || '',
+          province: r.province || '',
+          city: r.city || '',
+          industry_group: r.industry_group || '',
+          product_interest: r.product_interest || '',
+          source_type: r.source_type || '线下活动',
+          customer_type: r.customer_type || r.industry_raw || '',
+        });
+        inserted++;
+      }
+    });
+    tx();
+    const after = db.prepare('SELECT COUNT(*) c FROM marketing_campaign_leads WHERE campaign_name = ?').get(name).c;
+    console.log(`[admin] ${req.apiClient} 导入活动「${name}」：删除 ${deleted} 条，插入 ${inserted} 条，现有 ${after} 条`);
+    res.json({ ok: true, campaign_name: name, before, deleted, inserted, after });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // ===== v2.0 新增接口（PRD v2.0 第七节）=====
 // 统一口径：R1-R8，产品线按 | 拆分后计数；未标注单列不丢弃
 
