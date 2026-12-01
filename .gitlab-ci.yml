@@ -83,7 +83,7 @@ run_rsvp_import:
 # 安全：脚本用 CREATE TABLE IF NOT EXISTS + ON CONFLICT DO UPDATE，可重复执行；默认不含 --backfill（不改已有行）
 import_tag_system_v3:
   stage: deploy
-  needs: [deploy_production]
+  needs: []
   tags:
     - crm
   rules:
