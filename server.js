@@ -1251,7 +1251,7 @@ app.get('/api/leads/funnel', (req, res) => {
   const byTeam = db.prepare(`SELECT team as name, COUNT(*) as count FROM leads WHERE team != '' GROUP BY team ORDER BY count DESC`).all();
   // 月度趋势：全部来自 leads 明细（单一来源，Σ月度 == 总量）
   const inM = db.prepare(`SELECT strftime('%Y-%m', inbound_date) as month, COUNT(*) as total FROM leads WHERE COALESCE(inbound_date,'') <> '' GROUP BY month ORDER BY month`).all();
-  const trM = db.prepare(`SELECT substr(transfer_date,1,7) as month, COUNT(*) as cnt FROM leads WHERE COALESCE(transfer_date,'') <> '' GROUP BY month ORDER BY month`).all();
+  const trM = db.prepare(`SELECT substr(transfer_date,1,7) as month, COUNT(*) as cnt FROM leads WHERE status = 'transferred' AND COALESCE(transfer_date,'') <> '' GROUP BY month ORDER BY month`).all();
   const clM = db.prepare(`SELECT substr(transfer_date,1,7) as month, COUNT(*) as cnt FROM leads WHERE is_claimed = 1 AND COALESCE(transfer_date,'') <> '' GROUP BY month ORDER BY month`).all();
   const trMap = {}; trM.forEach(t => { trMap[t.month] = t.cnt; });
   const clMap = {}; clM.forEach(t => { clMap[t.month] = t.cnt; });
@@ -1513,7 +1513,7 @@ app.get('/api/sdr/dashboard', (req, res) => {
   `).all();
   const transferMonthly = db.prepare(`
     SELECT substr(transfer_date,1,7) as month, COUNT(*) as cnt
-    FROM leads WHERE COALESCE(transfer_date,'') <> ''
+    FROM leads WHERE status = 'transferred' AND COALESCE(transfer_date,'') <> ''
     GROUP BY month ORDER BY month
   `).all();
   const claimMonthly = db.prepare(`
