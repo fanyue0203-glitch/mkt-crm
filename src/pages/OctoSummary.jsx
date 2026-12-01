@@ -9,7 +9,44 @@ const short = (s, n = 90) => { s = String(s || ''); return s.length > n ? s.slic
 const money = a => a.deal_amount ? `${a.deal_amount}万` : ((a.estimated_budget || '').replace('¥', '') || '—');
 
 const SECTION_TITLES = ['大盘概览', '重点客户', '行业洞察', '需求共性', '阻碍卡点', '竞品分析', '成功/失败模式'];
-const CN_NUMS = ['一', '二', '三', '四', '五', '六', '七', '八'];
+const CN_NUMS = ['一', '二', '三', '四', '五', '六', '七'];
+
+// 明细钻取弹层：列出该维度的所有客户，点一条进档案
+function DrillModal({ title, subtitle, items, onClose }) {
+  React.useEffect(() => {
+    const esc = e => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, []);
+  const navigate = useNavigate();
+  const list = items || [];
+  const total = list.reduce((s, a) => s + (+a.deal_amount || 0), 0);
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(2,6,23,.72)', zIndex: 900, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '6vh 16px 16px', overflow: 'auto' }}>
+      <div onClick={e => e.stopPropagation()} style={{ width: 'min(760px,100%)', background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 12, boxShadow: '0 20px 60px rgba(0,0,0,.5)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 18px', borderBottom: '1px solid var(--border)' }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontWeight: 800, fontSize: 15 }}>{title}</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{subtitle || ''}　共 {list.length} 家{total ? ` · 合计 ${Math.round(total * 10) / 10}万` : ''}</div>
+          </div>
+          <span onClick={onClose} style={{ cursor: 'pointer', color: 'var(--text-muted)', fontSize: 18, lineHeight: 1 }}>✕</span>
+        </div>
+        <div style={{ padding: '8px 10px', maxHeight: '65vh', overflow: 'auto' }}>
+          {list.length ? list.map(a => (
+            <div key={a.id} className="clickable-row" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 10px', borderBottom: '1px solid var(--border)', cursor: 'pointer' }}
+              onClick={() => { onClose(); navigate(`/octo/account/${a.id}`); }}>
+              <TierBadge tier={a.tier} style={{ width: 'auto', height: 'auto', padding: '1px 6px', fontSize: 10 }} />
+              <span style={{ fontWeight: 600, fontSize: 13, flex: 1, minWidth: 0 }}>{a.company_name}</span>
+              {a.customer_stage ? <CustomerStageTag s={a.customer_stage} /> : null}
+              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-light)', width: 80, textAlign: 'right' }}>{a.deal_amount ? a.deal_amount + '万' : '—'}</span>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>›</span>
+            </div>
+          )) : <div style={{ padding: 20, textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>暂无明细数据</div>}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function OctoSummary() {
   const navigate = useNavigate();
@@ -58,6 +95,12 @@ function OctoDashboard({ d }) {
   const bidPipe = bidding.reduce((s, a) => s + (a.deal_amount || 0), 0);
   const totalPlus = wonAmt + bPipe + bidPipe;
 
+  // 明细钻取弹层
+  const [drill, setDrill] = useState(null);
+  const pick = (a) => ({ id: a.id, company_name: a.company_name, tier: a.tier, deal_amount: a.deal_amount, customer_stage: a.customer_stage });
+  const toStage = s => ({ title: `${s} · 客户明细`, items: (d.byStage || []).find(x => x.stage === s)?.clients || [] });
+  const pipelineAll = [...signed, ...bidding, ...bClass];
+
   const [activeSec, setActiveSec] = useState(1);
   React.useEffect(() => {
     const obs = () => {
@@ -79,14 +122,23 @@ function OctoDashboard({ d }) {
     </a>
   ));
 
+  const ov = (value, label, color, onClick) => (
+    <div className="overview-item" key={label} onClick={onClick} style={{ cursor: onClick ? 'pointer' : 'default' }}
+      onMouseEnter={e => { if (onClick) e.currentTarget.style.borderColor = 'var(--accent)'; }}
+      onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; }}>
+      <div className="ov-value" style={{ color }}>{value}</div>
+      <div className="ov-label">{label}{onClick ? ' ›' : ''}</div>
+    </div>
+  );
+
   const statCards = (
     <div className="strategy-overview">
-      <div className="overview-item"><div className="ov-value" style={{ color: 'var(--accent-light)' }}>{k.totalAccounts}</div><div className="ov-label">覆盖客户</div></div>
-      <div className="overview-item"><div className="ov-value" style={{ color: 'var(--success)' }}>{signed.length || 3}</div><div className="ov-label">已签约/交付</div></div>
-      <div className="overview-item"><div className="ov-value" style={{ color: 'var(--warning)' }}>{bidding.length || 1}</div><div className="ov-label">投标中</div></div>
-      <div className="overview-item"><div className="ov-value" style={{ color: 'var(--accent)' }}>{bClass.length || 7}</div><div className="ov-label">B类重点</div></div>
-      <div className="overview-item"><div className="ov-value" style={{ color: 'var(--pink)' }}>{totalPlus}万+</div><div className="ov-label">签约+管线</div></div>
-      <div className="overview-item"><div className="ov-value" style={{ color: 'var(--danger)' }}>{deadAll.length || 12}</div><div className="ov-label">战败/放弃</div></div>
+      {ov(k.totalAccounts, '覆盖客户', 'var(--accent-light)', () => navigate('/octo?tab=list'))}
+      {ov(signed.length, '已签约/交付', 'var(--success)', () => setDrill({ title: '已签约/交付 · 客户明细', items: signed }))}
+      {ov(bidding.length, '投标中', 'var(--warning)', () => setDrill({ title: '投标中 · 客户明细', items: bidding }))}
+      {ov(bClass.length, 'B类重点', 'var(--accent)', () => setDrill({ title: 'B类重点推进 · 客户明细', items: bClass }))}
+      {ov(totalPlus + '万+', '签约+管线', 'var(--pink)', () => setDrill({ title: '签约+管线金额明细', subtitle: `已签约 ${wonAmt}万 + B类 ${bPipe}万 + 投标中 ${bidPipe}万`, items: pipelineAll }))}
+      {ov(deadAll.length, '战败/放弃', 'var(--danger)', () => setDrill({ title: '战败/放弃 · 客户明细', items: deadAll }))}
     </div>
   );
 
@@ -146,10 +198,10 @@ function OctoDashboard({ d }) {
   const indMax = Math.max(...byIndustry.map(v => v.c || 0), 1);
   const indColors = ['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#06b6d4', '#ec4899'];
   const industryBars = byIndustry.slice(0, 10).map((x, i) => (
-    <div className="data-bar-row" key={i}>
+    <div className="data-bar-row" key={i} onClick={() => setDrill({ title: `${x.industry} · 客户明细`, items: x.clients || [] })} style={{ cursor: 'pointer' }}>
       <div className="data-bar-label">{x.industry}</div>
       <div className="data-bar"><div className="data-bar-fill" style={{ width: Math.max((x.c || 0) / indMax * 100, 3) + '%', background: indColors[i % 6] }}></div></div>
-      <div className="data-bar-value">{x.c}家</div>
+      <div className="data-bar-value">{x.c}家 ›</div>
     </div>
   ));
   const industryInsights = [
@@ -198,10 +250,10 @@ function OctoDashboard({ d }) {
   const compMax = Math.max(...byCompetitor.map(v => v.count || 0), 1);
   const compColors = ['#ef4444', '#f59e0b', '#3b82f6', '#8b5cf6', '#06b6d4'];
   const compBars = byCompetitor.slice(0, 12).map((x, i) => (
-    <div className="data-bar-row" key={i}>
+    <div className="data-bar-row" key={i} onClick={() => setDrill({ title: `竞品：${x.name} · 涉及客户`, items: x.clients || [] })} style={{ cursor: 'pointer' }}>
       <div className="data-bar-label">{x.name}</div>
       <div className="data-bar"><div className="data-bar-fill" style={{ width: Math.max(x.count / compMax * 100, 3) + '%', background: compColors[i % 5] }}></div></div>
-      <div className="data-bar-value">{x.count}</div>
+      <div className="data-bar-value">{x.count} ›</div>
     </div>
   ));
   const compInsights = [
@@ -259,13 +311,21 @@ function OctoDashboard({ d }) {
       </div>
 
       <div className="section-card" id="pano-1">
-        <div className="section-header"><h3>一、大盘概览</h3><span className="section-count">KR2整体战况</span></div>
+        <div className="section-header"><h3>一、大盘概览</h3><span className="section-count">整体战况 · 点击卡片看明细</span></div>
         <div className="section-body">
           {statCards}
           <div className="conclusion-box"><strong>战略定调：</strong>姜平明确「不能付费的客户不再投入时间」；宇通定调「亏本也拿」；卓正定调「必须发生」。客户分层围绕A/B/C/D进行资源配置，制造+医疗贡献100%签约和80%+管线。</div>
           <div className="card" style={{ marginTop: 14 }}>
-            <div className="card-header"><h3>管线阶段金额</h3></div>
-            <div className="card-body"><div className="data-bars"><StageBars stages={d.byStage || []} /></div></div>
+            <div className="card-header"><h3>管线阶段分布</h3><span className="section-count">点阶段条看名单</span></div>
+            <div className="card-body">
+              {(d.byStage || []).map(s => (
+                <div className="data-bar-row" key={s.stage} onClick={() => setDrill(toStage(s.stage))} style={{ cursor: 'pointer' }}>
+                  <div className="data-bar-label" style={{ width: 96 }}>{s.stage}</div>
+                  <div className="data-bar"><div className="data-bar-fill" style={{ width: Math.max((s.count || 0) / Math.max(...(d.byStage || []).map(x => x.count || 0), 1) * 100, 4) + '%', background: 'var(--accent)' }}></div></div>
+                  <div className="data-bar-value">{s.count}家 · {s.amount}万 ›</div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -329,7 +389,7 @@ function OctoDashboard({ d }) {
                   '央国企': { fit: '⭐ 长周期', reps: '致远/卓望/普联', note: '决策链极长，体量大', color: 'var(--info)' },
                 }[g.grp] || {};
                 return (
-                  <tr key={g.grp} className="clickable-row">
+                  <tr key={g.grp} className="clickable-row" onClick={() => setDrill({ title: `${g.grp} · 客户明细`, subtitle: `已签约 ${g.signed || 0} 家`, items: g.clients || [] })}>
                     <td><strong>{g.grp}</strong></td>
                     <td>{g.count}</td>
                     <td>{g.signed || 0}</td>
@@ -359,7 +419,7 @@ function OctoDashboard({ d }) {
                   '试用探索': { v: '低', vc: 'var(--text-muted)', d: '高', dc: 'var(--danger)' },
                 }[x.name] || {};
                 return (
-                  <tr key={x.name}>
+                  <tr key={x.name} className="clickable-row" onClick={() => setDrill({ title: `需求：${x.name} · 客户明细`, items: x.items || [] })}>
                     <td><strong>{x.name}</strong></td>
                     <td style={{ fontWeight: 700 }}>{x.count}</td>
                     <td>{Math.round(x.count / 39 * 100)}%</td>
@@ -391,7 +451,7 @@ function OctoDashboard({ d }) {
                   '关系线索衰减': { sev: '🟡可预防', sevc: 'var(--warning)', sol: '高', solc: 'var(--success)' },
                 }[x.name] || {};
                 return (
-                  <tr key={x.name}>
+                  <tr key={x.name} className="clickable-row" onClick={() => setDrill({ title: `卡点：${x.name} · 涉及客户`, items: x.items || [] })}>
                     <td><strong>{x.name}</strong></td>
                     <td style={{ fontWeight: 700 }}>{x.count}</td>
                     <td><span style={{ color: meta.sevc, fontWeight: 600, fontSize: 12 }}>{meta.sev || ''}</span></td>
@@ -445,6 +505,7 @@ function OctoDashboard({ d }) {
                           </span>
                         ))}
                       </span>
+                      <div style={{ marginTop: 6, fontSize: 12, color: 'var(--accent-light)', cursor: 'pointer', fontWeight: 600 }} onClick={() => setDrill({ title: `失败模式 ${x.mode} · 客户明细`, items: x.items || [] })}>查看 {x.clients.length} 家明细 ›</div>
                     </div>
                   </div>
                 );
@@ -456,6 +517,7 @@ function OctoDashboard({ d }) {
           <div className="highlight-box danger" style={{ marginTop: 10 }}><strong>战败率31%真相：</strong>12家中仅2家「真失败」，其余10家「一开始就不该投重型资源」。核心：<strong>「更早更准地筛」</strong>。</div>
         </div>
       </div>
+      {drill ? <DrillModal title={drill.title} subtitle={drill.subtitle} items={drill.items} onClose={() => setDrill(null)} /> : null}
     </div>
   );
 }
@@ -485,16 +547,17 @@ function SortIcon({ col, sortKey, sortDir }) {
 
 function OctoListTab() {
   const navigate = useNavigate();
+  const [sp] = useSearchParams();
   const [allRows, setAllRows] = useState(null);
-  const [search, setSearch] = useState('');
-  const [tier, setTier] = useState('');
-  const [stage, setStage] = useState('');
+  const [search, setSearch] = useState(sp.get('q') || '');
+  const [tier, setTier] = useState(sp.get('tier') || '');
+  const [stage, setStage] = useState(sp.get('stage') || '');
   const [sortKey, setSortKey] = useState('tier');
   const [sortDir, setSortDir] = useState('asc');
   const [colFilters, setColFilters] = useState({});
 
   useEffect(() => {
-    api('/api/accounts?limit=200').then(d => setAllRows(d.data)).catch(e => toast(e.message, 'error'));
+    api('/api/accounts?limit=2000').then(d => setAllRows(d.data)).catch(e => toast(e.message, 'error'));
   }, []);
 
   function toggleSort(key) {
