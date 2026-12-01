@@ -73,7 +73,19 @@ footer{color:#656565}
 #mkt-back:hover{background:#154066;border-color:#3f6f9c}
 @media print{#mkt-back{display:none}}
 </style>
-<script>window.__MKT_EMBED__=/[?&]embed=1/.test(location.search);if(!window.__MKT_EMBED__){document.documentElement.classList.remove('mkt-embed');}</script>
+<script>window.__MKT_EMBED__=/[?&]embed=1/.test(location.search);if(!window.__MKT_EMBED__){document.documentElement.classList.remove('mkt-embed');}
+if(/[?&]fullscreen=1/.test(location.search)||window.self!==window.top){document.documentElement.classList.add('mkt-fullscreen');
+var dl=document.createElement('a');dl.id='mkt-dl';dl.href='/marketing-campaign/2026AI营销大会复盘报告.pdf';dl.setAttribute('download','2026AI营销大会复盘报告.pdf');dl.textContent='⬇ 下载 PDF';document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(dl)});}</script>
+<style id="mkt-fullscreen-mode">
+html.mkt-fullscreen header{display:none}
+html.mkt-fullscreen main{max-width:none;margin:0;box-shadow:none;min-height:100vh}
+html.mkt-fullscreen body{background:#f4f4f4}
+html.mkt-fullscreen nav{top:0}
+#mkt-dl{position:fixed;right:18px;bottom:22px;z-index:9999;display:none;gap:8px;align-items:center;background:#1245ff;color:#fff;border:1px solid #1245ff;border-radius:999px;padding:11px 18px;font-size:13px;font-weight:700;text-decoration:none;box-shadow:0 10px 28px rgba(18,69,255,.34);font-family:Inter,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+#mkt-dl:hover{background:#0d37d6}
+html.mkt-fullscreen #mkt-dl{display:inline-flex}
+@media print{#mkt-dl{display:none!important}}
+</style>
 </head><body>
 <a id="mkt-back" href="/marketing-campaign/event-review">← 返回 MKT-CRM 复盘看板</a>
 <script>if(window.__MKT_EMBED__){var b=document.getElementById('mkt-back');if(b)b.style.display='none';}</script>
