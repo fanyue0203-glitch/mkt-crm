@@ -8,7 +8,8 @@ export default function CeoEvents() {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
-  const [drill, setDrill] = useState(null);   // { label, field }
+  const [drill, setDrill] = useState(null);   // { key, label }
+  const [drillRows, setDrillRows] = useState(null);
 
   useEffect(() => {
     setHeader('📊 CEO获客·数据分析看板', <>
@@ -19,6 +20,20 @@ export default function CeoEvents() {
     </>);
     api('/api/events').then(d => setData(d)).catch(e => setError(e));
   }, []);
+
+  // 活码加微下钻：拉客户级明细（本模块唯一的客户级数据源）
+  useEffect(() => {
+    if (!drill || drill.key !== 'wechat' || !data) return;
+    setDrillRows(null);
+    api('/api/ceo/customers?limit=2000&page=1')
+      .then(d => {
+        const evs = (data.data || [])
+          .filter(e => (e.topic || '').includes('CEO获客') || e.key_messages === '吴明辉(CEO)')
+          .map(e => String(e.id));
+        setDrillRows((d.data || []).filter(r => evs.includes(String(r.event_id))));
+      })
+      .catch(() => setDrillRows([]));
+  }, [drill, data]);
 
   if (error) return <Err error={error} />;
   if (!data) return <Loading />;
@@ -36,13 +51,13 @@ export default function CeoEvents() {
   const tMax = Math.max(tReg, 1);
 
   const funnel = [
-    ['活码加微', tReg, 'wechat_followers'],
-    ['OCTO申请', tLeads, 'registrations'],
-    ['审核开通', tMql, 'activations'],
-    ['转出销售', tSql, 'sql_count'],
-  ].map(([l, v, field]) => (
+    ['活码加微', tReg, 'wechat'],
+    ['OCTO申请', tLeads, 'apply'],
+    ['审核开通', tMql, 'open'],
+    ['转出销售', tSql, 'sql'],
+  ].map(([l, v, key]) => (
       <div className="funnel-row" key={l} style={{ cursor: 'pointer' }} title="点击查看数据源明细"
-           onClick={() => setDrill({ label: l, field })}>
+           onClick={() => setDrill({ key, label: l })}>
         <span className="fl-label">{l} <span style={{opacity:.4,fontSize:10}}>↗</span></span>
         <div className="fl-bar"><div className="fl-fill" style={{ width: Math.max(v / tMax * 100, 2) + '%' }}></div></div>
         <span className="fl-val">{v}</span>
@@ -50,11 +65,11 @@ export default function CeoEvents() {
     ));
 
   const kpiCards = [
-    { v: ceo.length, l: '🎯 CEO获客活动', c: 'var(--pink)', field: null },
-    { v: fmtNum(tReg), l: '👥 活码加微', c: 'var(--accent)', field: 'wechat_followers' },
-    { v: fmtNum(tLeads), l: '📝 OCTO申请', c: 'var(--info)', field: 'registrations' },
-    { v: fmtNum(tMql), l: '✅ 审核开通', c: 'var(--success)', field: 'activations' },
-    { v: tSql, l: '📤 转出销售', c: 'var(--warning)', field: 'sql_count' },
+    { v: ceo.length, l: '🎯 CEO获客活动', c: 'var(--pink)', key: 'events' },
+    { v: fmtNum(tReg), l: '👥 活码加微', c: 'var(--accent)', key: 'wechat' },
+    { v: fmtNum(tLeads), l: '📝 OCTO申请', c: 'var(--info)', key: 'apply' },
+    { v: fmtNum(tMql), l: '✅ 审核开通', c: 'var(--success)', key: 'open' },
+    { v: tSql, l: '📤 转出销售', c: 'var(--warning)', key: 'sql' },
   ];
 
   return (
@@ -68,7 +83,7 @@ export default function CeoEvents() {
           {kpiCards.map(s => (
             <div className="stat-card" key={s.l} style={{padding:'8px 4px', cursor:'pointer'}}
                  title="点击查看数据源明细"
-                 onClick={() => setDrill({ label: s.l.replace(/^\S+\s*/, ''), field: s.field })}>
+                 onClick={() => setDrill({ key: s.key, label: s.l.replace(/^\S+\s*/, '') })}>
               <div className="accent-bar" style={{ background: s.c }}></div>
               <div className="stat-value" style={{ color: s.c, fontSize:18 }}>{s.v}</div>
               <div className="stat-label" style={{fontSize:11}}>{s.l} <span style={{opacity:.45,fontSize:10}}>↗</span></div>
@@ -147,37 +162,95 @@ export default function CeoEvents() {
         <div style={{ position:'fixed', inset:0, background:'rgba(4,8,18,.75)', zIndex:9999,
                       display:'flex', alignItems:'center', justifyContent:'center', padding:24 }}
              onClick={() => setDrill(null)}>
-          <div className="card" style={{ width:'min(980px,96vw)', maxHeight:'86vh', display:'flex', flexDirection:'column', overflow:'hidden' }}
+          <div className="card" style={{ width:'min(1080px,96vw)', maxHeight:'86vh', display:'flex', flexDirection:'column', overflow:'hidden' }}
                onClick={e => e.stopPropagation()}>
             <div className="card-header" style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-              <h3>📌 {drill.label} · 数据源明细（{ceo.length} 场 CEO 获客活动）</h3>
+              <h3>
+                {drill.key === 'wechat' ? '👥 活码加微 · 客户级明细'
+                  : drill.key === 'events' ? '🎯 CEO获客活动 · 场次明细'
+                  : `${drill.label} · 场次明细`}
+                <span style={{ marginLeft:8, fontSize:12, fontWeight:400, color:'var(--text-muted)' }}>
+                  {drill.key === 'wechat' && drillRows && `共 ${drillRows.length} 人`}
+                </span>
+              </h3>
               <span style={{ cursor:'pointer', fontSize:20, color:'var(--text-muted)' }} onClick={() => setDrill(null)}>×</span>
             </div>
-            <div className="card-body" style={{ overflow:'auto', padding:0 }}>
-              <table>
-                <thead>
-                  <tr><th>活动</th><th>日期</th><th>活码加微</th><th>OCTO申请</th><th>审核开通</th><th>转出销售</th></tr>
-                </thead>
-                <tbody>
-                  {ceo.map(e => (
-                    <tr key={e.id} className="clickable-row" onClick={() => navigate(`/ceo-events/${e.id}`)}>
-                      <td><strong>{e.name}</strong></td>
-                      <td>{e.date || '—'}</td>
-                      <td style={{ fontWeight: drill.field === 'wechat_followers' ? 700 : 400 }}>{e.wechat_followers || 0}</td>
-                      <td style={{ fontWeight: drill.field === 'registrations' ? 700 : 400 }}>{e.registrations || 0}</td>
-                      <td style={{ fontWeight: drill.field === 'activations' ? 700 : 400 }}>{e.activations || 0}</td>
-                      <td style={{ fontWeight: drill.field === 'sql_count' ? 700 : 400 }}>{e.sql_count || 0}</td>
+
+            {drill.key === 'wechat' ? (
+              <div className="card-body" style={{ overflow:'auto', padding:0 }}>
+                {!drillRows ? <div style={{ padding:24, textAlign:'center', color:'var(--text-muted)' }}>加载中...</div> : (
+                  <table>
+                    <thead><tr><th>微信昵称</th><th>姓名</th><th>公司</th><th>电话</th><th>所属活动</th><th>加微时间</th><th>状态</th></tr></thead>
+                    <tbody>
+                      {drillRows.length ? drillRows.map(r => (
+                        <tr key={r.id}>
+                          <td>{r.wechat_nickname || '—'}</td>
+                          <td>{r.contact_name || '—'}</td>
+                          <td>{r.company_name || '—'}</td>
+                          <td>{r.phone || '—'}</td>
+                          <td style={{ fontSize:12 }}>{r.event_name || '—'}</td>
+                          <td>{r.add_time || '—'}</td>
+                          <td>{r.status || '待跟进'}</td>
+                        </tr>
+                      )) : <tr><td colSpan="7" style={{ textAlign:'center', color:'var(--text-muted)', padding:20 }}>暂无客户记录</td></tr>}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            ) : (
+              <div className="card-body" style={{ overflow:'auto', padding:0 }}>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>活动</th><th>日期</th><th>出席人</th>
+                      <th style={{ background: drill.key === 'events' ? undefined : 'rgba(59,130,246,.12)' }}>
+                        {drill.key === 'events' ? '加微' :
+                         drill.key === 'apply' ? 'OCTO申请' :
+                         drill.key === 'open' ? '审核开通' : '转出销售'}
+                      </th>
+                      {drill.key === 'events' && <><th>申请</th><th>开通</th><th>转出</th></>}
+                      <th>逐客户明细</th>
                     </tr>
-                  ))}
-                  <tr style={{ background:'var(--bg-elev)', fontWeight:700 }}>
-                    <td>合计</td><td>—</td><td>{tReg}</td><td>{tLeads}</td><td>{tMql}</td><td>{tSql}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <div style={{ padding:'10px 14px', borderTop:'1px solid var(--border)', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-              <span style={{ fontSize:12, color:'var(--text-muted)' }}>口径：REG=活码加微，LEADS=OCTO申请，MQL=审核开通，SQL=转出销售；点行进入活动详情</span>
-              <button className="btn btn-secondary" onClick={() => navigate('/ceo-events/customers')}>👥 查看客户明细</button>
+                  </thead>
+                  <tbody>
+                    {ceo.map(e => {
+                      const val = drill.key === 'apply' ? (e.registrations || 0)
+                        : drill.key === 'open' ? (e.activations || 0)
+                        : drill.key === 'sql' ? (e.sql_count || 0)
+                        : (e.wechat_followers || 0);
+                      return (
+                        <tr key={e.id}>
+                          <td><strong>{e.name}</strong></td>
+                          <td>{e.date || '—'}</td>
+                          <td style={{ fontSize:12 }}>{e.key_messages || '—'}</td>
+                          <td style={{ fontWeight: 700 }}>{val}</td>
+                          {drill.key === 'events' && <><td>{e.registrations || 0}</td><td>{e.activations || 0}</td><td>{e.sql_count || 0}</td></>}
+                          <td style={{ fontSize:12 }}>
+                            <span className="clickable-row" style={{ cursor:'pointer', color:'var(--accent)' }}
+                                  onClick={() => navigate(`/ceo-events/customers?event=${e.id}`)}>客户明细 →</span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    <tr style={{ background:'var(--bg-elev)', fontWeight:700 }}>
+                      <td>合计</td><td>—</td><td>—</td>
+                      <td>{drill.key === 'apply' ? tLeads : drill.key === 'open' ? tMql : drill.key === 'sql' ? tSql : tReg}</td>
+                      {drill.key === 'events' && <><td>{tLeads}</td><td>{tMql}</td><td>{tSql}</td></>}
+                      <td>—</td>
+                    </tr>
+                  </tbody>
+                </table>
+                {drill.key !== 'events' && (
+                  <div style={{ padding:'10px 14px', fontSize:12, color:'var(--text-muted)', borderTop:'1px solid var(--border)' }}>
+                    注：{drill.label} 的<strong>逐客户</strong>名单需要客户级阶段字段（当前库只有加微记录），已向千寻要数据，拿到后这条下钻会换成客户级明细。
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div style={{ padding:'10px 14px', borderTop:'1px solid var(--border)', display:'flex', justifyContent:'flex-end', gap:8 }}>
+              <button className="btn btn-secondary" onClick={() => navigate('/ceo-events/customers')}>👥 客户明细</button>
+              <button className="btn btn-secondary" onClick={() => setDrill(null)}>关闭</button>
             </div>
           </div>
         </div>
