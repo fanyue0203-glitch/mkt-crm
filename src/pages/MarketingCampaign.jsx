@@ -200,8 +200,6 @@ function EventsSection({ data, nav }) {
               <div className={'mc-ev-cnt' + (isSpot ? ' is-alert' : '')}>
                 <b>{e.count}</b>
                 <span>条活动留资{isSpot ? ' · 最新' : ''}</span>
-                {e.metrics && e.metrics.registrations ? <span style={{ color: '#94a3b8' }}>报名 {e.metrics.registrations} · 到场 {e.metrics.signedOnsite}</span> : null}
-                {e.metrics && e.metrics.companies ? <span style={{ color: '#94a3b8' }}>{e.metrics.companies} 家企业</span> : null}
               </div>
               <div className="mc-ev-segs">
                 {e.products.slice(0, 3).map((p, i) => (
