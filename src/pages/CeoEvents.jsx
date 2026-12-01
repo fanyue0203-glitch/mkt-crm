@@ -260,42 +260,6 @@ export default function CeoEvents() {
                 </div>
               </div>
             )}
-                  <tbody>
-                    {ceo.map(e => {
-                      const val = drill.key === 'apply' ? (e.registrations || 0)
-                        : drill.key === 'open' ? (e.activations || 0)
-                        : drill.key === 'sql' ? (e.sql_count || 0)
-                        : (e.wechat_followers || 0);
-                      return (
-                        <tr key={e.id}>
-                          <td><strong>{e.name}</strong></td>
-                          <td>{e.date || '—'}</td>
-                          <td style={{ fontSize:12 }}>{e.key_messages || '—'}</td>
-                          <td style={{ fontWeight: 700 }}>{val}</td>
-                          {drill.key === 'events' && <><td>{e.registrations || 0}</td><td>{e.activations || 0}</td><td>{e.sql_count || 0}</td></>}
-                          <td style={{ fontSize:12 }}>
-                            <span className="clickable-row" style={{ cursor:'pointer', color:'var(--accent)' }}
-                                  onClick={() => navigate(`/ceo-events/customers?event=${e.id}`)}>客户明细 →</span>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                    <tr style={{ background:'var(--bg-elev)', fontWeight:700 }}>
-                      <td>合计</td><td>—</td><td>—</td>
-                      <td>{drill.key === 'apply' ? tLeads : drill.key === 'open' ? tMql : drill.key === 'sql' ? tSql : tReg}</td>
-                      {drill.key === 'events' && <><td>{tLeads}</td><td>{tMql}</td><td>{tSql}</td></>}
-                      <td>—</td>
-                    </tr>
-                  </tbody>
-                </table>
-                {drill.key !== 'events' && (
-                  <div style={{ padding:'10px 14px', fontSize:12, color:'var(--text-muted)', borderTop:'1px solid var(--border)' }}>
-                    注：{drill.label} 的<strong>逐客户</strong>名单需要客户级阶段字段（当前库只有加微记录），已向千寻要数据，拿到后这条下钻会换成客户级明细。
-                  </div>
-                )}
-              </div>
-            )}
-
             <div style={{ padding:'10px 14px', borderTop:'1px solid var(--border)', display:'flex', justifyContent:'flex-end', gap:8 }}>
               <button className="btn btn-secondary" onClick={() => navigate('/ceo-events/customers')}>👥 客户明细</button>
               <button className="btn btn-secondary" onClick={() => setDrill(null)}>关闭</button>
