@@ -24,8 +24,9 @@ export default function CeoEvents() {
   if (!data) return <Loading />;
 
   const all = data.data || [];
-  const ceo = all.filter(e => e.key_messages === '吴明辉(CEO)');
-  const mkt = all.filter(e => e.key_messages !== '吴明辉(CEO)');
+  // CEO获客活动 = 所有「CEO获客·X出席」的场次（含吴明辉、姜平等出席人），不要只按吴明辉过滤，否则十月会少一场
+  const ceo = all.filter(e => (e.topic || '').includes('CEO获客') || e.key_messages === '吴明辉(CEO)');
+  const mkt = all.filter(e => !ceo.includes(e));
 
   // CEO获客汇总（数据源：events表CEO获客活动，口径与CEO获客数据分析报告一致）
   const tReg = ceo.reduce((s, e) => s + (e.wechat_followers || 0), 0);
