@@ -143,12 +143,14 @@ const tx2 = db.transaction((rows) => {
 tx2(weibanRows);
 
 // 转出阶段回填（李端/朱江 能对上 leads，其余 3 人标注查无记录）
-try {
-  const sqlFile = readFileSync(join(__dirname, '..', 'seeds', 'ceo_stage_transfers.sql'), 'utf8');
-  db.exec(sqlFile);
-  console.log('转出回填 SQL 已执行');
-} catch (e) {
-  console.log('转出回填 SQL 跳过：' + e.message);
+for (const f of ['ceo_stage_transfers.sql', 'ceo_stage_transfers_v2.sql']) {
+  try {
+    const sqlFile = readFileSync(join(__dirname, '..', 'seeds', f), 'utf8');
+    db.exec(sqlFile);
+    console.log('转出回填 SQL 已执行：' + f);
+  } catch (e) {
+    console.log('转出回填 SQL 跳过 ' + f + '：' + e.message);
+  }
 }
 
 const s1 = db.prepare('SELECT COUNT(*) c FROM ceo_customer_stage').get().c;
