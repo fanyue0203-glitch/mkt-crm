@@ -43,3 +43,36 @@ deploy_production:
       else
         sudo -n /bin/bash /opt/mkt-crm/scripts/deploy-ubuntu.sh deploy-ci <<< "$CI_COMMIT_SHA"
       fi
+
+# ===== 一次性数据导入任务（手动触发）=====
+# 用途：把 1128 条 RSVP 全量数据写入生产库（覆盖原 198 条）
+# 使用：CI/CD → Pipelines → Run pipeline（选 main）→ 点本 job 的 play
+# 安全：先 --dry-run 预演，再自动备份库，只重写「2026AI·营销大会」一场
+run_rsvp_import:
+  stage: deploy
+  needs: []
+  tags:
+    - crm
+  rules:
+    - when: manual
+      allow_failure: true
+  script:
+    - |
+      set -euo pipefail
+      if [[ "${CI_DISPOSABLE_ENVIRONMENT:-}" == true || ! -f /opt/mkt-crm/scripts/import_rsvp_1125.mjs ]]; then
+        echo "需在 mkt-crm 生产机 runner 上执行，且 /opt/mkt-crm 已就绪" >&2
+        exit 1
+      fi
+      cd /opt/mkt-crm
+      echo "===== 1) dry-run 预演 ====="
+      node scripts/import_rsvp_1125.mjs --dry-run
+      echo "===== 2) 备份数据库 ====="
+      if [[ "$(id -u)" == 0 ]]; then
+        /bin/bash scripts/deploy-ubuntu.sh backup
+      else
+        sudo -n /bin/bash scripts/deploy-ubuntu.sh backup
+      fi
+      echo "===== 3) 正式导入 ====="
+      node scripts/import_rsvp_1125.mjs
+      echo "===== 4) 校验 ====="
+      node -e "const D=require('better-sqlite3');const db=new D('/opt/mkt-crm/data/mkt-crm.db');const q=n=>db.prepare('SELECT COUNT(*) c FROM marketing_campaign_leads WHERE campaign_name=?').get(n).c;console.log('营销大会:',q('2026AI·营销大会'),'条');console.log('媒介力学:',q('2026媒介力学论坛'),'条');db.close();"
