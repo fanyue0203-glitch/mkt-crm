@@ -858,7 +858,7 @@ export function MarketingEventLeads() {
         )}
         {ev && ev.note ? <p style={{ marginTop: 10, color: '#cbd5e1', fontSize: 11.5, position: 'relative', zIndex: 1 }}>📌 {ev.note}</p> : null}
         <p style={{ marginTop: 8, color: '#fbbf24', fontSize: 11.5, position: 'relative', zIndex: 1 }}>
-          📌 展位意向客户已置顶（金色行），「具体合作需求」列优先显示展位登记的意向产品 + 需求描述
+          📌 展位意向线索已置顶（金色行），「具体合作需求」列优先显示展位登记的意向产品 + 需求描述
         </p>
       </div>
 
@@ -899,7 +899,7 @@ export function MarketingEventLeads() {
                             </span>
                           ) : k === 'company_name' && r.booth_pinned ? (
                             <span>
-                              <span className="mc-pin">📌 展位</span>{r[k]}
+                              <span className="mc-pin">📌 展位意向</span>{r[k]}
                             </span>
                           ) : (r[k] || '—')}
                         </td>
