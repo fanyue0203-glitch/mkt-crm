@@ -63,6 +63,19 @@ const bizCond = bizKw.map(() => "COALESCE(requirement,'') LIKE ?").join(' OR ');
 const bizArgs = bizKw.map(k => `%${k}%`);
 const bizRes = db.prepare(`UPDATE leads SET is_valid = 0 WHERE ${bizCond}`).run(...bizArgs);
 
+// 4b) 微信昵称判定：昵称本身是商务合作/渠道/推广/代理性质的 → 无效
+const coopKw = ['商务合作','商务总监','商务专员','商务洽谈','渠道合作','渠道招商','渠道拓展',
+                '推广发布','品牌推广','推广服务','媒体联盟','广告投放','资源对接','展会资源对接',
+                'PRPeople','公关','KOL合作','达人合作','代理招募','招代理','加盟'];
+const coopCond = coopKw.map(() => "COALESCE(contact_name,'') LIKE ?").join(' OR ');
+const coopArgs = coopKw.map(k => `%${k}%`);
+const coopRes = db.prepare(`UPDATE leads SET is_valid = 0
+  WHERE (${coopCond})
+    AND COALESCE(contact_name,'') NOT LIKE '%魔方pro%'
+    AND COALESCE(contact_name,'') NOT LIKE '%魔方Pro%'
+    AND COALESCE(contact_name,'') NOT LIKE '%联盟大会%'`).run(...coopArgs);
+if (coopRes.changes) console.log('昵称判定为商务合作判无效:', coopRes.changes);
+
 const shortRows = db.prepare(`SELECT id, phone, inbound_date, call_seconds FROM leads
   WHERE source_channel = '400电话' AND call_seconds IS NOT NULL AND call_seconds < 60`).all();
 const markInvalid = db.prepare('UPDATE leads SET is_valid = 0 WHERE id = ?');
@@ -79,6 +92,6 @@ tx2(shortRows);
 db.exec("UPDATE leads SET is_valid = 0 WHERE COALESCE(is_valid,1) = 0");
 const total = db.prepare('SELECT COUNT(*) c FROM leads').get().c;
 const valid = db.prepare('SELECT COUNT(*) c FROM leads WHERE is_valid = 1').get().c;
-console.log(`通话时长回填 ${durRows} 行；备注做业务判无效 ${bizRes.changes} 行；短通话判无效 ${shortInvalid} 行（其中已加微保留有效 ${shortButWechat} 行）`);
+console.log(`通话时长回填 ${durRows} 行；备注做业务判无效 ${bizRes.changes} 行；昵称商务合作判无效 ${coopRes.changes} 行；短通话判无效 ${shortInvalid} 行（其中已加微保留有效 ${shortButWechat} 行）`);
 console.log(`leads 总计 ${total}，有效 ${valid}，无效 ${total - valid}`);
 db.close();
