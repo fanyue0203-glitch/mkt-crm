@@ -22,6 +22,53 @@ function Card({ title, sub, extra, children }) {
   );
 }
 
+
+// ===== 顶部 · 内容获客三段漏斗（数值可点，点进各段明细）=====
+function ContentFunnel() {
+  const nav = useNavigate();
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState(null);
+  useEffect(() => { api('/api/content-gain/funnel').then(setD).catch(e => setErr(e.message)); }, []);
+  if (err) return <Err error={err} />;
+  if (!d) return <Card title="内容获客转化漏斗"><Loading /></Card>;
+
+  const steps = [
+    { tier: 'wecom', icon: '🧩', name: '企微新增好友', v: d.wecom, color: '#60a5fa', w: 100 },
+    { tier: 'retained', icon: '📄', name: '内容营销留资', v: d.retained, color: '#34d399', w: 74 },
+    { tier: 'transferred', icon: '📋', name: '转出销售跟进', v: d.transferred, color: '#fbbf24', w: 52 },
+  ];
+  const maxV = Math.max(d.wecom || 1, 1);
+
+  return (
+    <Card title="内容获客转化漏斗"
+      sub="漏斗① 企微新增好友 → 漏斗② 内容营销留资 → 漏斗③ 转出销售跟进 · 点数值看该段全量明细">
+      <div className="cg-funnel">
+        {steps.map((s, i) => {
+          const pct = (s.v / maxV * 100);
+          return (
+            <div key={s.tier} className="cg-funnel-step" style={{ width: s.w + '%', '--fg': s.color }}
+              onClick={() => nav('/marketing-content/' + s.tier)}>
+              <div className="cg-funnel-head">
+                <span className="cg-funnel-icon">{s.icon}</span>
+                <span className="cg-funnel-name">漏斗{'①②③'[i]} · {s.name}</span>
+              </div>
+              <div className="cg-funnel-num">{s.v.toLocaleString()}</div>
+              <div className="cg-funnel-pct">{pct.toFixed(1)}% <span>占新增</span></div>
+              {i > 0 && (
+                <div className="cg-funnel-rate">
+                  ↘ 上一环节转化 {steps[i - 1].v ? (s.v / steps[i - 1].v * 100).toFixed(1) : '0'}%
+                </div>
+              )}
+              <div className="cg-funnel-bar"><i style={{ width: pct + '%' }} /></div>
+              <div className="cg-funnel-more">查看明细 →</div>
+            </div>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
+
 // ===== 模块 A · 需求关键词标签云 + 产品线分布 =====
 function ModuleA() {
   const nav = useNavigate();
@@ -437,6 +484,7 @@ export function ContentGainHome() {
     <div className="mc-wrap mc-v2">
       <div className="mc-layout">
         <main className="mc-main">
+          <ContentFunnel />
           <ModuleA />
           <ModuleB />
           <ModuleC />

@@ -1435,3 +1435,24 @@ tr:hover td{background:rgba(255,255,255,.02)}
   background:transparent;border:none;display:flex;align-items:center;justify-content:center}
 .cm-a-col .cm-pie canvas{max-width:100%}
 .cm-a-col .cm-prod-legend{flex:0 0 auto;margin-top:10px;justify-content:center}
+
+/* ===== 内容获客 · 三段漏斗 ===== */
+.cg-funnel{display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0 2px}
+.cg-funnel-step{position:relative;min-width:300px;max-width:100%;box-sizing:border-box;
+  border:1px solid rgba(148,163,184,.22);border-radius:14px;padding:14px 20px 12px;
+  background:linear-gradient(135deg,rgba(30,41,59,.92),rgba(15,23,42,.75));
+  cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s}
+.cg-funnel-step:hover{transform:translateY(-2px);border-color:var(--fg);box-shadow:0 8px 26px -10px var(--fg)}
+.cg-funnel-head{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#cbd5e1;font-weight:600}
+.cg-funnel-icon{font-size:15px}
+.cg-funnel-name{letter-spacing:.2px}
+.cg-funnel-num{font-size:34px;font-weight:800;color:var(--fg);line-height:1.1;margin:4px 0 2px;
+  font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.cg-funnel-pct{font-size:11.5px;color:#94a3b8}
+.cg-funnel-pct span{color:#64748b}
+.cg-funnel-rate{font-size:11.5px;color:#7dd3fc;margin-top:3px}
+.cg-funnel-bar{height:5px;border-radius:4px;background:rgba(148,163,184,.16);margin-top:9px;overflow:hidden}
+.cg-funnel-bar i{display:block;height:100%;border-radius:4px;background:var(--fg);opacity:.85;transition:width .5s ease}
+.cg-funnel-more{font-size:11px;color:#64748b;margin-top:7px;transition:color .13s}
+.cg-funnel-step:hover .cg-funnel-more{color:var(--fg)}
+@media(max-width:900px){.cg-funnel-step{width:100% !important;min-width:0}}
