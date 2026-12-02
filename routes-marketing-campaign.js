@@ -742,15 +742,18 @@ app.get('/api/marketing-campaign/source-product', (req, res) => {
 const MC_EVENT_HIGHLIGHT = {
   '2026AI·营销大会': { accent: '#7c3aed', note: '复盘口径（2026-11-25 定稿）：报名1128 · 线下实际到会470（VIP79/媒体11/纸质签到）· 报名表匹配到场355 · 958家企业',
     metrics: { registrations: 1128, signedOnsite: 470, matchedSignin: 355, signedRate: 41.7, companies: 958, eventDate: '2026-11-25' } },
-  '2026媒介力学论坛': { accent: '#2563eb', note: '广州场 2026-09-03 广州卓美亚酒店（第七届·媒介力学论坛），15位分享嘉宾；留资43条全部来自广东省',
+  '2026媒介力学论坛·广州场': { accent: '#2563eb', note: '广州场 2026-09-03 广州卓美亚酒店（第七届·媒介力学论坛），15位分享嘉宾；留资43条全部来自广东省',
     metrics: { registrations: 259, signedOnsite: 146, signedRate: 56.4, companies: 25, eventDate: '2026-09-03', speakers: 15 } },
 };
 
 // 只统计「线下活动」来源的活动（其余为报告下载/公众号等，不属活动）
 app.get('/api/marketing-campaign/events', (req, res) => {
   try {
-    const ONLY = ['2026AI·营销大会', '2026媒介力学论坛'];
-    const rows = mclRows().filter(r => (r.source_type || '') === '线下活动' && ONLY.includes(r.campaign_name));
+    // 活动白名单：AI营销大会 + 所有「2026媒介力学论坛」场次（广州场已入，上海场待数据）
+    const ONLY_EXACT = ['2026AI·营销大会'];
+    const ONLY_PREFIX = ['2026媒介力学论坛'];
+    const inScope = name => ONLY_EXACT.includes(name) || ONLY_PREFIX.some(p => String(name || '').startsWith(p));
+    const rows = mclRows().filter(r => (r.source_type || '') === '线下活动' && inScope(r.campaign_name));
     const map = new Map();
     for (const r of rows) {
       const k = r.campaign_name;
@@ -1178,6 +1181,12 @@ function seedEventFunnel() {
   for (const r of rows) st.run(...r);
 }
 seedEventFunnel();
+
+// 活动名归一：早期导入的「2026媒介力学论坛」= 广州场（2026-09-03）。幂等执行，避免重导入后名字回退。
+try {
+  db.prepare(`UPDATE marketing_campaign_leads SET campaign_name='2026媒介力学论坛·广州场'
+    WHERE campaign_name='2026媒介力学论坛'`).run();
+} catch (e) { /* 表不存在时忽略 */ }
 
 app.get('/api/event-funnel/list', (req, res) => {
   try {

@@ -253,9 +253,16 @@ function matchFunnel(funnels, campaignName) {
   // 1) 精确匹配
   const exact = funnels.find(f => String(f.eventName || '') === n);
   if (exact) return exact;
-  // 2) 关键词兜底：只要活动名里出现「媒介力学」就归到广州场，不再强制要求带「广州」
+  // 2) 关键词匹配：媒介力学按场次（广州/上海/北京…）对齐，避免不同场次互相串数据
   if (n.includes('AI·营销大会') || n.includes('AI营销大会')) return funnels.find(f => f.eventKey === 'ai_marketing_2026') || null;
-  if (n.includes('媒介力学')) return funnels.find(f => f.eventKey === 'media_forum_gz_2026') || null;
+  if (n.includes('媒介力学')) {
+    const CITY_MAP = { 广州: 'media_forum_gz_2026', 上海: 'media_forum_sh_2026' };
+    const city = Object.keys(CITY_MAP).find(c => n.includes(c));
+    if (city) return funnels.find(f => f.eventKey === CITY_MAP[city]) || null;
+    // 活动名未带城市：只有一个媒介力学场次时才兜底，避免错配
+    const all = funnels.filter(f => String(f.eventKey).startsWith('media_forum_'));
+    return all.length === 1 ? all[0] : null;
+  }
   // 3) 宽松包含
   return funnels.find(f => {
     const fn = String(f.eventName || '');
