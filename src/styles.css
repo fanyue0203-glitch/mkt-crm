@@ -1423,3 +1423,16 @@ tr:hover td{background:rgba(255,255,255,.02)}
   transition:transform .12s,filter .12s;white-space:nowrap}
 .cm-cloud-word:hover{transform:translateY(-2px) scale(1.04);filter:brightness(1.25)}
 .cm-cloud-word em{font-style:normal;font-size:.62em;opacity:.65;font-weight:600}
+
+/* 内容获客 · 关键词标签云（2026-12-02 改版：多词、无数字干扰） */
+.cm-a-col-wide{min-width:0}
+.cm-cloud{display:flex !important;flex-wrap:wrap;align-items:center;gap:8px 10px !important;padding:16px 4px 6px !important;min-height:230px;line-height:1.35 !important}
+.cm-cloud-word{display:inline-flex;align-items:baseline;gap:5px;padding:6px 12px !important;border-radius:999px !important;
+  background:rgba(59,130,246,.10) !important;border:1px solid rgba(96,165,250,.22) !important;color:#dbeafe !important;
+  font-weight:600 !important;white-space:nowrap;cursor:pointer;transition:all .16s ease;
+  opacity:1 !important;filter:none !important;text-shadow:none !important}
+.cm-cloud-word:nth-child(3n+1){background:rgba(139,92,246,.10) !important;border-color:rgba(167,139,250,.24) !important}
+.cm-cloud-word:nth-child(3n+2){background:rgba(6,182,212,.10) !important;border-color:rgba(34,211,238,.24) !important}
+.cm-cloud-word:hover{transform:translateY(-2px) !important;background:rgba(96,165,250,.22) !important;
+  border-color:rgba(147,197,253,.55) !important;box-shadow:0 6px 18px rgba(37,99,235,.25)}
+.cm-cloud-word em{font-style:normal;font-size:.72em !important;color:#93c5fd !important;opacity:.85;font-weight:600;margin-left:0 !important}
