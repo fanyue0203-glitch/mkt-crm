@@ -45,8 +45,10 @@ function normSource(ch) {
   if (!s) return '未填';
   if (s.includes('吃喝玩乐')) return '吃玩消费观察报告';
   if (s.includes('社交媒体营销趋势') || s.includes('社媒趋势')) return '社媒营销趋势报告';
-  if (s.includes('媒介力学')) return '媒介力学论坛/展板';
+  if (s.includes('媒介力学')) return '媒介力学论坛报告合集';
   if (s.includes('报告合集')) return '2025报告合集';
+  // 菜单栏必须先于公众号判断：转出侧 53 条「秒针公众号菜单栏」原被吞进「秒针公众号」，导致模块 C/D 看不到该来源
+  if (s.includes('菜单栏')) return '秒针公众号·菜单栏';
   if (s.includes('公众号')) return '秒针公众号';
   if (s.includes('DOMO')) return 'DOMO试用推广';
   if (s.includes('私域')) return '私域运营';
@@ -183,15 +185,7 @@ export function setContentGainRoutes(app) {
         for (const p of r.prod_tags) indProd[`${r.industry}|${p}`] = (indProd[`${r.industry}|${p}`] || 0) + 1;
       }
       const srcList = topSrc.concat(srcSorted.slice(6).length ? ['其他'] : []);
-      const prodList = PROD_DEF.map(([n]) => n).concat(['未提及']);
-
-      // 交叉 Top 明细（行业 × 内容）
-      const crossTop = [];
-      for (const i of inds) for (const s of srcList) {
-        const v = cell[`${i}|${s}`] || 0;
-        if (v) crossTop.push({ industry: i, source: s, count: v });
-      }
-      crossTop.sort((a, b) => b.count - a.count);
+      const prodList = PROD_DEF.map(([n]) => n);  // 未提及不单独成列（单列为 55.5%，会压扁其它列）
 
       res.json({
         total,
@@ -202,7 +196,6 @@ export function setContentGainRoutes(app) {
         industryBySource: cell,
         products: prodList,
         industryByProduct: indProd,
-        crossTop: crossTop.slice(0, 12),
       });
     } catch (e) { res.status(500).json({ error: e.message }); }
   });
@@ -249,8 +242,11 @@ export function setContentGainRoutes(app) {
     try {
       const { transferred } = loadTiers();
       let rows = transferred.map(enrich);
-      const { q = '', industry = '', source = '', province = '', month = '', page = 1, size = 20, sort = 'created_date', dir = 'desc' } = req.query;
+      const { q = '', industry = '', source = '', province = '', month = '', kw = '', prod = '', page = 1, size = 20, sort = 'created_date', dir = 'desc' } = req.query;
       if (industry) rows = rows.filter(r => r.industry === industry);
+      // 词云/饼图下钻：按需求关键词、产品线精确过滤（与模块 A 口径一致）
+      if (kw) rows = rows.filter(r => (r.kw_tags || []).includes(kw));
+      if (prod) rows = rows.filter(r => (r.prod_tags || []).includes(prod));
       if (source) rows = rows.filter(r => r.source === source);
       if (province) rows = rows.filter(r => (r.province || '未填') === province);
       if (month) rows = rows.filter(r => r.month === month);
