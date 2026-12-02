@@ -441,8 +441,16 @@ function mcSplitProducts(row) {
 }
 
 // 全局基数（每次请求实时算，403 行代价可忽略）
+// 活动获客板块统一口径：只取「线下活动」来源（AI营销大会 + 各场媒介力学论坛）
+function mcEventRows() {
+  const ONLY_EXACT = ['2026AI·营销大会'];
+  const ONLY_PREFIX = ['2026媒介力学论坛'];
+  const inScope = n => ONLY_EXACT.includes(n) || ONLY_PREFIX.some(p => String(n || '').startsWith(p));
+  return mclRows().filter(r => (r.source_type || '') === '线下活动' && inScope(r.campaign_name));
+}
+
 function mcBase() {
-  const rows = mclRows();
+  const rows = mcEventRows();
   let mention = 0, blank = 0, multi = 0;
   for (const r of rows) {
     const ps = mcSplitProducts(r);
@@ -719,10 +727,13 @@ app.get('/api/marketing-campaign/source-product', (req, res) => {
     const geoTotal = bars.reduce((s, x) => s + (x.segments.find(y => y.product === 'GEO')?.count || 0), 0);
 
     const insights = [
-      whitebook ? `白皮书是绝对主供血：${whitebook.leads} 条里 ${get('白皮书/报告下载', '消费者洞察')} 条问消费者洞察（${Math.round(get('白皮书/报告下载', '消费者洞察') / whitebook.leads * 100)}%）。→ 想推洞察，继续押白皮书。` : '',
-      official ? `官方账号是 GEO / 广告监测 / 出海营销的唯一可观供给：GEO 有 ${get('官方账号', 'GEO')}/${geoTotal || 0} 来自官方账号，这三个产品几乎不来自白皮书。→ 想推 GEO，把公众号/官网口径的内容加密度。` : '',
-      trial ? `产品试用申请 ${trial.leads} 条 100% 指向种草/DOMO：试用是 DOMO 的专属漏斗。` : '',
-      offline ? `线下活动（${offline.leads} 条）对产品意向贡献极小（仅 ${offline.labeled} 条有产品标注）→ 线下活动更适合做品牌触达，不适合按产品归因。` : '',
+      offline ? `线下活动共 ${offline.leads} 条线索，其中 ${offline.labeled} 条有产品标注（${Math.round(offline.labeled / offline.leads * 100)}%）。→ 活动更适合做品牌触达与人脉沉淀，产品意向需现场问询补录才能提升标注率。` : '',
+      ...MC_PRODUCTS.map(p => {
+        const tot = bars.reduce((s2, x) => s2 + (x.segments.find(y => y.product === p)?.count || 0), 0);
+        const off = bars.find(x => x.source === '线下活动')?.segments.find(y => y.product === p)?.count || 0;
+        if (!tot) return '';
+        return `${p}：${tot} 条提及，其中 ${off} 条来自线下活动（${Math.round(off / tot * 100)}%）。`;
+      }),
     ].filter(Boolean);
 
     res.json({

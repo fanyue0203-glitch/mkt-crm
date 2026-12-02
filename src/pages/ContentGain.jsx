@@ -33,7 +33,15 @@ function ModuleA() {
 
   const kws = d.keywords || [];
   // 关键词去掉自定义色块 → 用深色玻璃卡片 + 字号映射，多词也放得下
-  const sizeOf = c => Math.max(0.6, Math.min(3.2, Math.sqrt(c) / Math.sqrt(d.total || 1) * 9)).toFixed(2) + 'rem';
+  // 字号自适应：词少时放大铺满矩形，词多时压缩，保证与右侧饼图同高不溢出
+  const maxC = Math.max(...kws.map(k => k.count), 1);
+  const density = Math.min(1, kws.length / 30);
+  const sizeOf = c => {
+    const t = Math.sqrt(c) / Math.sqrt(maxC);            // 0~1
+    const lo = 13 + (1 - density) * 6;
+    const hi = 34 - density * 12;
+    return Math.round(lo + t * (hi - lo)) + 'px';
+  };
   const prods = (d.products || []).filter(p => p.name !== '未提及');
   const pieCfg = {
     type: 'doughnut',
