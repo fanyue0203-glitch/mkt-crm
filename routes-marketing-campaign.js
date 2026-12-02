@@ -191,6 +191,16 @@ app.get('/api/marketing-campaign/leads', (req, res) => {
         booth_stage: b0 ? (b0.demand_stage || '') : '',
         booth_receiver: b0 ? (b0.receiver || '') : '',
         booth_expected: b0 ? (b0.expected_ppl || '') : '',
+        // 后续跟进人：仅展位线索取表里的「后续跟进人【销售】」；匹配不到就空着，不做任何推测
+        follower_name: (() => {
+          const key = String(r.company_name || '').trim();
+          for (const g of (MC_GZ_TRANSFER || [])) {
+            if (String(g.company || '').includes(key) || key.includes(String(g.company || ''))) return g.follower || '';
+          }
+          const cand = String(r.campaign_name || '');
+          if (cand.includes('媒介力学')) return '';
+          return b0 ? (b0.follower || '') : '';
+        })(),
       };
     });
     res.json({ total, page: p, size: sz, pages: Math.ceil(total / sz) || 1, boothPinned: pinned.length, data });
@@ -469,14 +479,14 @@ function mcEventRows() {
 
 // 意向产品清晰来源：① 展位登记意向（AI 营销大会现场） ② 媒介力学转出意向（项目总结 8 家） ③ 留资需求原文
 const MC_GZ_TRANSFER = [
-  { company: '嘉顿', industry: '食品饮料', products: '种草/DOMO', ppl: '10万', stage: '商机' },
-  { company: '莲藕健康', industry: '医药', products: 'GEO', ppl: '20万', stage: '高潜' },
-  { company: '维他奶', industry: '饮料快消', products: 'AI/大模型', ppl: '10万', stage: '高潜' },
-  { company: '宝洁', industry: '快消', products: '消费者洞察|AI/大模型|GEO|种草/DOMO', ppl: '', stage: '战略' },
-  { company: '徕芬', industry: '日常护理', products: '种草/DOMO', ppl: '5万', stage: '关注' },
-  { company: '分众传媒', industry: '媒体', products: '广告监测', ppl: '', stage: '关注' },
-  { company: '玛氏箭牌', industry: '快消', products: '消费者洞察|AI/大模型', ppl: '', stage: '关注' },
-  { company: '康辉旅游/天耘科技', industry: '旅游/ICT', products: 'AI/大模型', ppl: '', stage: '待分配' },
+  { company: '嘉顿', industry: '食品饮料', products: '种草/DOMO', ppl: '10万', stage: '商机', follower: '' },
+  { company: '莲藕健康', industry: '医药', products: 'GEO', ppl: '20万', stage: '高潜', follower: '' },
+  { company: '维他奶', industry: '饮料快消', products: 'AI/大模型', ppl: '10万', stage: '高潜', follower: '' },
+  { company: '宝洁', industry: '快消', products: '消费者洞察|AI/大模型|GEO|种草/DOMO', ppl: '', stage: '战略', follower: '' },
+  { company: '徕芬', industry: '日常护理', products: '种草/DOMO', ppl: '5万', stage: '关注', follower: '' },
+  { company: '分众传媒', industry: '媒体', products: '广告监测', ppl: '', stage: '关注', follower: '' },
+  { company: '玛氏箭牌', industry: '快消', products: '消费者洞察|AI/大模型', ppl: '', stage: '关注', follower: '' },
+  { company: '康辉旅游/天耘科技', industry: '旅游/ICT', products: 'AI/大模型', ppl: '', stage: '待分配', follower: '' },
 ];
 
 // 返回 [{product, aiEvent, aiBooth, gzTransfer, fromNeeds, total, companies:Set}]
