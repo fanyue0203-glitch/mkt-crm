@@ -1639,7 +1639,7 @@ app.get('/api/sdr/dashboard', (req, res) => {
   if (otherSum > 0) channelsFinal['其他'] = (channelsFinal['其他']||0) + otherSum;
 
   // 5. 产品分布（转出线索qualified+），关键词模糊归一化
-  const productRows = db.prepare(`SELECT product as name, COUNT(*) as count FROM leads WHERE product != '' AND product IS NOT NULL AND (status IN ('qualified','opportunity','closed_won','transferred','已转出') OR (transfer_date IS NOT NULL AND transfer_date != '')) GROUP BY product ORDER BY count DESC`).all();
+  const productRows = db.prepare(`SELECT product as name, COUNT(*) as count FROM leads WHERE product != '' AND product IS NOT NULL AND status = 'transferred' GROUP BY product ORDER BY count DESC`).all();
   const products = {};
   function mapProduct(raw) {
     const p = raw.trim();
