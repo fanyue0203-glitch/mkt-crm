@@ -1551,53 +1551,75 @@ app.get('/api/history/:table/:id', (req, res) => {
 // ===== SDR Dashboard 聚合API =====
 app.get('/api/sdr/dashboard', (req, res) => {
   try {
-  // 1. 月度趋势 & KPI：全部来自 leads 明细，下钻与展示同源
-  const inM = db.prepare(`SELECT strftime('%Y-%m', inbound_date) as month,
-      COUNT(*) as total,
-      SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) as valid
-    FROM leads WHERE COALESCE(inbound_date,'') <> '' AND inbound_date >= '2026-01-01'
-    GROUP BY month ORDER BY month`).all();
-  // 转出按「人」去重，且归到最早转出月，保证 Σ月度 == 累计
-  const trM = db.prepare(`SELECT month, COUNT(*) as cnt FROM (
+  // ===== 线索总量（周报口径）：400(按月去重号码) + 微伴(按月去重昵称) + CRM净增 =====
+  // 微伴行标记：source_detail 以「微伴」开头，或 requirement 以「微伴补录」开头
+  const isWb = "(source_detail LIKE '微伴%' OR requirement LIKE '微伴补录%')";
+  const month = "strftime('%Y-%m', inbound_date)";
+
+  const m400 = db.prepare(`SELECT ${month} as m,
+      COUNT(DISTINCT CASE WHEN LENGTH(REPLACE(REPLACE(COALESCE(phone,''),' ',''),'+','')) >= 8
+            THEN SUBSTR(REPLACE(REPLACE(COALESCE(phone,''),' ',''),'+',''), -8) ELSE 'id:'||id END) as c
+    FROM leads WHERE source_channel='400电话' AND inbound_date >= '2026-01-01' AND COALESCE(inbound_date,'')<>''
+    GROUP BY m`).all();
+  const mWb = db.prepare(`SELECT ${month} as m, COUNT(DISTINCT TRIM(COALESCE(contact_name,''))) as c
+    FROM leads WHERE ${isWb} AND inbound_date >= '2026-01-01' AND COALESCE(inbound_date,'')<>''
+    GROUP BY m`).all();
+  // CRM 净增：排掉 400、微伴，以及和它们同名/同号的行
+  const mCrm = db.prepare(`SELECT ${month} as m, COUNT(*) as c, SUM(CASE WHEN l.is_valid=1 THEN 1 ELSE 0 END) as v
+    FROM leads l WHERE l.source_channel <> '400电话' AND NOT (${isWb.replace(/source_detail|requirement/g, m => 'l.' + m)})
+      AND l.inbound_date >= '2026-01-01' AND COALESCE(l.inbound_date,'')<>''
+      AND NOT EXISTS (
+        SELECT 1 FROM leads w
+         WHERE (w.source_detail LIKE '微伴%' OR w.requirement LIKE '微伴补录%' OR w.source_channel='400电话')
+           AND substr(w.inbound_date,1,7) = substr(l.inbound_date,1,7)
+           AND ( (LENGTH(REPLACE(COALESCE(w.phone,''),' ','')) >= 8 AND SUBSTR(REPLACE(COALESCE(w.phone,''),' ',''),-8) = SUBSTR(REPLACE(COALESCE(l.phone,''),' ',''),-8) AND LENGTH(REPLACE(COALESCE(l.phone,''),' ','')) >= 8)
+                 OR (TRIM(w.contact_name) <> '' AND TRIM(w.contact_name) = TRIM(l.contact_name)) )
+      )
+    GROUP BY m`).all();
+
+  const mAll = db.prepare(`SELECT ${month} as m, COUNT(*) as c, SUM(CASE WHEN is_valid=1 THEN 1 ELSE 0 END) as v
+    FROM leads WHERE inbound_date >= '2026-01-01' AND COALESCE(inbound_date,'')<>'' GROUP BY m`).all();
+  const mTr = db.prepare(`SELECT m, COUNT(*) as c FROM (
       SELECT CASE WHEN LENGTH(REPLACE(REPLACE(REPLACE(COALESCE(phone,''),' ',''),'+',''),'-','')) >= 8
                   THEN SUBSTR(REPLACE(REPLACE(REPLACE(COALESCE(phone,''),' ',''),'+',''),'-',''), -8)
                   ELSE 'n:'||SUBSTR(REPLACE(COALESCE(contact_name,''),'@微信',''),1,4) END as k,
-             MIN(substr(transfer_date,1,7)) as month
+             MIN(substr(transfer_date,1,7)) as m
       FROM leads WHERE status='transferred' AND COALESCE(transfer_date,'') <> '' AND transfer_date >= '2026-01-01'
-      GROUP BY k
-    ) GROUP BY month ORDER BY month`).all();
-  const clM = db.prepare(`SELECT substr(transfer_date,1,7) as month, COUNT(*) as cnt FROM leads
-    WHERE is_claimed=1 AND COALESCE(transfer_date,'') <> '' AND transfer_date >= '2026-01-01'
-    GROUP BY month ORDER BY month`).all();
-  const trMap = {}; trM.forEach(t => { trMap[t.month] = t.cnt; });
-  const clMap = {}; clM.forEach(t => { clMap[t.month] = t.cnt; });
-  const mSet = new Set(inM.map(m => m.month));
-  trM.forEach(t => { if (!mSet.has(t.month)) { inM.push({ month: t.month, total: 0, valid: 0 }); mSet.add(t.month); } });
-  inM.sort((a, b) => String(a.month).localeCompare(String(b.month)));
-  const inM2 = inM.filter(m => m.month);
+      GROUP BY k) GROUP BY m`).all();
 
-  const monthly = inM2.map(m => ({
-    label: m.month,
-    month: parseInt(m.month.split('-')[1]) + '月',
-    进线: m.total,
-    有效: m.valid || 0,
-    转出: trMap[m.month] || 0,
-    认领: clMap[m.month] || 0,
-    转出率: m.total > 0 ? +((trMap[m.month] || 0) / m.total * 100).toFixed(1) : 0,
-    year: parseInt(m.month.split('-')[0])
-  }));
+  const d400 = {}; m400.forEach(r => { d400[r.m] = r.c; });
+  const dWb = {}; mWb.forEach(r => { dWb[r.m] = r.c; });
+  const dCrm = {}; mCrm.forEach(r => { dCrm[r.m] = r.c; });
+  const dAll = {}; mAll.forEach(r => { dAll[r.m] = r.c; });
+  const dValid = {}; mAll.forEach(r => { dValid[r.m] = r.v || 0; });
+  const dTr = {}; mTr.forEach(r => { dTr[r.m] = r.c; });
 
-  const sum = inM2.reduce((a, m) => {
-    a.inbound += m.total; a.valid += (m.valid || 0);
-    a.transferred += trMap[m.month] || 0; a.claimed += clMap[m.month] || 0;
+  const monthSet = new Set([...Object.keys(d400), ...Object.keys(dWb), ...Object.keys(dCrm), ...Object.keys(dTr)]);
+  const monthly = [...monthSet].sort().map(m => {
+    const total = (d400[m] || 0) + (dWb[m] || 0) + (dCrm[m] || 0);
+    return {
+      label: m,
+      month: parseInt(m.split('-')[1]) + '月',
+      进线: total,
+      有效: dValid[m] || 0,
+      明细行数: dAll[m] || 0,
+      转出: dTr[m] || 0,
+      转出率: total > 0 ? +((dTr[m] || 0) / total * 100).toFixed(1) : 0,
+      year: parseInt(m.split('-')[0]),
+    };
+  });
+
+  const sum = monthly.reduce((a, m) => {
+    a.inbound += m.进线; a.valid += m.有效; a.transferred += m.转出; a.detail += m.明细行数;
     return a;
-  }, { inbound: 0, valid: 0, transferred: 0, claimed: 0 });
+  }, { inbound: 0, valid: 0, transferred: 0, detail: 0 });
 
   const kpi = {
     total_inbound: sum.inbound,
     total_transferred: sum.transferred,
-    total_claimed: sum.claimed,
+    total_claimed: db.prepare('SELECT COUNT(*) c FROM leads WHERE is_claimed = 1').get().c,
     total_valid: sum.valid,
+    detail_inbound: sum.detail,
     total_deals: db.prepare("SELECT COUNT(*) c FROM leads WHERE status='opportunity'").get().c,
     total_won: db.prepare("SELECT COUNT(*) c FROM leads WHERE status='closed_won'").get().c,
     conversion_rate: sum.inbound > 0 ? +(sum.transferred / sum.inbound * 100).toFixed(1) : 0,
