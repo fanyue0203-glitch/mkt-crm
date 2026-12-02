@@ -1323,7 +1323,7 @@ app.get('/api/leads/detail', (req, res) => {
   const dedupe = req.query.dedupe === 'phone';
   const baseWhere = where.length ? 'WHERE ' + where.join(' AND ') : '';
   const distinctClause = dedupe
-    ? `id IN (SELECT MIN(id) FROM leads ${baseWhere} GROUP BY COALESCE(NULLIF(TRIM(phone),''), 'id:'||id))`
+    ? `id IN (SELECT MIN(id) FROM leads ${baseWhere} GROUP BY CASE WHEN LENGTH(REPLACE(REPLACE(REPLACE(COALESCE(phone,''),' ',''),'+',''),'-','')) >= 8 THEN SUBSTR(REPLACE(REPLACE(REPLACE(COALESCE(phone,''),' ',''),'+',''),'-',''), -8) ELSE 'id:'||id END)`
     : null;
   const finalWhere = dedupe ? `WHERE ${distinctClause}` : baseWhere;
   const sql = `SELECT id, company_name, company_short_name, contact_name, contact_title, phone,
@@ -1559,7 +1559,10 @@ app.get('/api/sdr/dashboard', (req, res) => {
     GROUP BY month ORDER BY month`).all();
   // 转出按「人」去重，且归到最早转出月，保证 Σ月度 == 累计
   const trM = db.prepare(`SELECT month, COUNT(*) as cnt FROM (
-      SELECT COALESCE(NULLIF(TRIM(phone),''), 'id:'||id) as k, MIN(substr(transfer_date,1,7)) as month
+      SELECT CASE WHEN LENGTH(REPLACE(REPLACE(REPLACE(COALESCE(phone,''),' ',''),'+',''),'-','')) >= 8
+                  THEN SUBSTR(REPLACE(REPLACE(REPLACE(COALESCE(phone,''),' ',''),'+',''),'-',''), -8)
+                  ELSE 'id:'||id END as k,
+             MIN(substr(transfer_date,1,7)) as month
       FROM leads WHERE status='transferred' AND COALESCE(transfer_date,'') <> '' AND transfer_date >= '2026-01-01'
       GROUP BY k
     ) GROUP BY month ORDER BY month`).all();
