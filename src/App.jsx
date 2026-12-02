@@ -26,7 +26,7 @@ import MarketingHome from './pages/MarketingHome.jsx';
 import MarketingRegDashboard from './pages/MarketingRegDashboard.jsx';
 import EventReview from './pages/EventReview.jsx';
 import { ContentMarketingDetail } from './pages/ContentMarketing.jsx';
-import ContentGain from './pages/ContentGain.jsx';
+import { ContentGainHome, ContentTierDetail } from './pages/ContentGain.jsx';
 
 
 // ===== 登录守卫（2026-11-17）：未登录一律跳到 /login =====
@@ -70,6 +70,11 @@ function ContentDetailRoute() {
   return <ContentMarketingDetail nav={nav} tier={tier || 'wecom'} />;
 }
 
+function ContentTierRoute() {
+  const tier = window.location.pathname.split('/marketing-content/')[1] || 'wecom';
+  return <ContentTierDetail tier={tier} key={tier} />;
+}
+
 export default function App() {
   const location = useLocation();
 
@@ -106,7 +111,8 @@ export default function App() {
             <Route path="/accounts/:id/detail" element={<Accounts mode="detail" />} />
             <Route path="/marketing" element={<MarketingHome />} />
             <Route path="/marketing-campaign" element={<MarketingCampaign />} />
-            <Route path="/marketing-content" element={<ContentGain />} />
+            <Route path="/marketing-content" element={<ContentGainHome />} />
+            <Route path="/marketing-content/:tier" element={<ContentTierRoute />} />
             <Route path="/marketing-campaign/events/:campaign" element={<MarketingEventLeads />} />
             <Route path="/marketing-campaign/leads" element={<MarketingLeads />} />
             <Route path="/marketing-campaign/leads/:id" element={<MarketingLeadDetail />} />
