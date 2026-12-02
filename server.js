@@ -1323,7 +1323,7 @@ app.get('/api/leads/detail', (req, res) => {
   const dedupe = req.query.dedupe === 'phone';
   const baseWhere = where.length ? 'WHERE ' + where.join(' AND ') : '';
   const distinctClause = dedupe
-    ? `id IN (SELECT MIN(id) FROM leads ${baseWhere} GROUP BY CASE WHEN LENGTH(REPLACE(REPLACE(REPLACE(COALESCE(phone,''),' ',''),'+',''),'-','')) >= 8 THEN SUBSTR(REPLACE(REPLACE(REPLACE(COALESCE(phone,''),' ',''),'+',''),'-',''), -8) ELSE 'id:'||id END)`
+    ? `id IN (SELECT MIN(id) FROM leads ${baseWhere} GROUP BY CASE WHEN LENGTH(REPLACE(REPLACE(REPLACE(COALESCE(phone,''),' ',''),'+',''),'-','')) >= 8 THEN SUBSTR(REPLACE(REPLACE(REPLACE(COALESCE(phone,''),' ',''),'+',''),'-',''), -8) ELSE 'n:'||SUBSTR(REPLACE(COALESCE(contact_name,''),'@微信',''),1,4) END)`
     : null;
   const finalWhere = dedupe ? `WHERE ${distinctClause}` : baseWhere;
   const sql = `SELECT id, company_name, company_short_name, contact_name, contact_title, phone,
@@ -1561,7 +1561,7 @@ app.get('/api/sdr/dashboard', (req, res) => {
   const trM = db.prepare(`SELECT month, COUNT(*) as cnt FROM (
       SELECT CASE WHEN LENGTH(REPLACE(REPLACE(REPLACE(COALESCE(phone,''),' ',''),'+',''),'-','')) >= 8
                   THEN SUBSTR(REPLACE(REPLACE(REPLACE(COALESCE(phone,''),' ',''),'+',''),'-',''), -8)
-                  ELSE 'id:'||id END as k,
+                  ELSE 'n:'||SUBSTR(REPLACE(COALESCE(contact_name,''),'@微信',''),1,4) END as k,
              MIN(substr(transfer_date,1,7)) as month
       FROM leads WHERE status='transferred' AND COALESCE(transfer_date,'') <> '' AND transfer_date >= '2026-01-01'
       GROUP BY k
