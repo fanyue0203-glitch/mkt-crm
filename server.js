@@ -1556,10 +1556,12 @@ app.get('/api/sdr/dashboard', (req, res) => {
       SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) as valid
     FROM leads WHERE COALESCE(inbound_date,'') <> '' AND inbound_date >= '2026-01-01'
     GROUP BY month ORDER BY month`).all();
-  const trM = db.prepare(`SELECT substr(transfer_date,1,7) as month,
-      COUNT(DISTINCT COALESCE(NULLIF(TRIM(phone),''), 'id:'||id)) as cnt
-    FROM leads WHERE status='transferred' AND COALESCE(transfer_date,'') <> '' AND transfer_date >= '2026-01-01'
-    GROUP BY month ORDER BY month`).all();
+  // 转出按「人」去重，且归到最早转出月，保证 Σ月度 == 累计
+  const trM = db.prepare(`SELECT month, COUNT(*) as cnt FROM (
+      SELECT COALESCE(NULLIF(TRIM(phone),''), 'id:'||id) as k, MIN(substr(transfer_date,1,7)) as month
+      FROM leads WHERE status='transferred' AND COALESCE(transfer_date,'') <> '' AND transfer_date >= '2026-01-01'
+      GROUP BY k
+    ) GROUP BY month ORDER BY month`).all();
   const clM = db.prepare(`SELECT substr(transfer_date,1,7) as month, COUNT(*) as cnt FROM leads
     WHERE is_claimed=1 AND COALESCE(transfer_date,'') <> '' AND transfer_date >= '2026-01-01'
     GROUP BY month ORDER BY month`).all();
