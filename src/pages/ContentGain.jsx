@@ -478,7 +478,6 @@ export function ContentGainHome() {
           <ModuleA />
           <ModuleB />
           <ModuleC />
-          <ModuleD />
           <TagZone />
         </main>
       </div>
