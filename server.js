@@ -1570,9 +1570,10 @@ app.get('/api/sdr/dashboard', (req, res) => {
   const clMap = {}; clM.forEach(t => { clMap[t.month] = t.cnt; });
   const mSet = new Set(inM.map(m => m.month));
   trM.forEach(t => { if (!mSet.has(t.month)) { inM.push({ month: t.month, total: 0, valid: 0 }); mSet.add(t.month); } });
-  inM.sort((a, b) => a.month.localeCompare(b.month));
+  inM.sort((a, b) => String(a.month).localeCompare(String(b.month)));
+  const inM2 = inM.filter(m => m.month);
 
-  const monthly = inM.map(m => ({
+  const monthly = inM2.map(m => ({
     label: m.month,
     month: parseInt(m.month.split('-')[1]) + '月',
     进线: m.total,
@@ -1583,7 +1584,7 @@ app.get('/api/sdr/dashboard', (req, res) => {
     year: parseInt(m.month.split('-')[0])
   }));
 
-  const sum = inM.reduce((a, m) => {
+  const sum = inM2.reduce((a, m) => {
     a.inbound += m.total; a.valid += (m.valid || 0);
     a.transferred += trMap[m.month] || 0; a.claimed += clMap[m.month] || 0;
     return a;
