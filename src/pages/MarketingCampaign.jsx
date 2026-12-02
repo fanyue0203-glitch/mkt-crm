@@ -966,25 +966,16 @@ export function MarketingEventLeads() {
         <h2>{campaign}</h2>
         <p>该活动获客数据原表 · 共 {total} 条 · 支持筛选与搜索</p>
         {ev && (
-          <div className="mc-ev-funnel">
-            {[
-              { k: 'count', label: '活动留资', v: ev.count, c: '#3b82f6' },
-              { k: 'reg', label: '报名人数', v: ev.metrics && ev.metrics.registrations, c: '#34d399' },
-              { k: 'arrive', label: '实际到会', v: ev.metrics && ev.metrics.signedOnsite, c: '#fbbf24' },
-              { k: 'match', label: '报名表匹配到场', v: ev.metrics && (ev.metrics.matchedSignin || ev.metrics.signedOnsite), c: '#a78bfa' },
-            ].filter(x => x.v !== undefined && x.v !== null && x.v !== '').map((x, i, arr) => (
-              <React.Fragment key={x.k}>
-                <div className="mc-ev-fcard" style={{ '--fc': x.c }}>
-                  <b>{x.v}</b>
-                  <span>{x.label}</span>
-                </div>
-                {i < arr.length - 1 && (
-                  <div className="mc-ev-farrow">
-                    {arr[i + 1].v && x.v ? ((arr[i + 1].v / x.v) * 100).toFixed(1) + '%' : ''}
-                  </div>
-                )}
-              </React.Fragment>
-            ))}
+          <div className="mc-ev-hero-stats">
+            <div><b>{ev.count}</b><span>活动留资</span></div>
+            {ev.metrics && ev.metrics.registrations ? <div><b>{ev.metrics.registrations}</b><span>报名人数</span></div> : null}
+            {ev.metrics && ev.metrics.signedOnsite ? <div><b>{ev.metrics.signedOnsite}</b><span>线下实际到会</span></div> : null}
+            {ev.metrics && ev.metrics.matchedSignin ? <div><b>{ev.metrics.matchedSignin}</b><span>报名表匹配到场</span></div> : null}
+            {ev.metrics && ev.metrics.signedRate ? <div><b>{ev.metrics.signedRate}%</b><span>报名到场率</span></div> : null}
+            {ev.metrics && ev.metrics.speakers ? <div><b>{ev.metrics.speakers}</b><span>分享嘉宾</span></div> : null}
+            <div><b>{ev.products[0]?.value || '—'}</b><span>意向产品 Top1</span></div>
+            <div><b>{ev.industryTop[0]?.value || '—'}</b><span>行业 Top1</span></div>
+            <div><b>{ev.monthSpan}</b><span>进线时段</span></div>
           </div>
         )}
         {ev && ev.note ? <p style={{ marginTop: 10, color: '#cbd5e1', fontSize: 11.5, position: 'relative', zIndex: 1 }}>📌 {ev.note}</p> : null}
