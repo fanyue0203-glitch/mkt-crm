@@ -248,15 +248,11 @@ function prodColor(name, i) { return EV_PROD_COLORS[name] || ['#3b82f6', '#6366f
 
 // 活动名 → 漏斗口径 key 映射（持久化在 event_funnel_overview.event_key 的映射关系由后端提供）
 function matchFunnel(funnels, campaignName) {
-  if (!funnels || !funnels.length) return null;
-  const n = String(campaignName || '');
-  return funnels.find(f => {
-    const fn = String(f.eventName || '');
-    if (fn === n) return true;
-    if (n.includes('AI·营销大会') || n.includes('AI营销大会')) return f.eventKey === 'ai_marketing_2026';
-    if (n.includes('媒介力学') && n.includes('广州')) return f.eventKey === 'media_forum_gz_2026';
-    return false;
-  }) || null;
+  if (!funnels || !funnels.length || !campaignName) return null;
+  const n = String(campaignName);
+  // 只做精确名匹配：活动名由源表导入时决定，漏斗口径名与 banner 名必须一字不差。
+  // 不做城市/关键词猜配，避免不同场次（广州/上海）互相串数据。
+  return funnels.find(f => String(f.eventName || '') === n) || null;
 }
 
 // ===== 整条长 banner 可点进明细；右下角保留「大会转化漏斗总览 ▾」=====
