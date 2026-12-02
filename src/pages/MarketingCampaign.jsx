@@ -385,14 +385,12 @@ function ModuleA({ data, active, onPick, nav }) {
       <div className="mc-card-head">
         <div>
           <h3>模块 A · 产品需求占比 <span className="mc-info" title="口径：产品线按 | 拆分后计数">ⓘ</span></h3>
-          <p className="mc-sub">
-            提及总数 <b>501</b>（校验位）｜ 有产品标注线索 <b>289</b>
-          </p>
+          <p className="mc-sub">产品线按 | 拆分后计数，多值线索可重复计入</p>
         </div>
         <div className="mc-head-actions">
           <div className="mc-switch">
-            <button className={mode === 'mention' ? 'on' : ''} onClick={() => setMode('mention')}>提及占比 /501</button>
-            <button className={mode === 'lead' ? 'on' : ''} onClick={() => setMode('lead')}>线索渗透 /289</button>
+            <button className={mode === 'mention' ? 'on' : ''} onClick={() => setMode('mention')}>提及占比</button>
+            <button className={mode === 'lead' ? 'on' : ''} onClick={() => setMode('lead')}>线索渗透</button>
           </div>
         </div>
       </div>
@@ -413,10 +411,6 @@ function ModuleA({ data, active, onPick, nav }) {
           </div>
         ))}
 
-        <div className="mc-warn-bar">
-          另有 <b>114 条</b>未标注产品线，未参与上述统计 ——{' '}
-          <a onClick={() => nav('/marketing-campaign/leads?product_blank=1')}>点此查看并补录 →</a>
-        </div>
       </div>
     </div>
   );
@@ -499,7 +493,7 @@ function ModuleB({ data, active, onCell, nav }) {
           </tbody>
         </table>
         <p className="mc-foot-note">
-          注：行/列合计含多值重复计数；未标注 114 条不落任何格。色阶默认按列归一（每列独立取 Top8 行最大值），
+          注：行/列合计含多值重复计数。色阶默认按列归一（每列独立取 Top8 行最大值），
           切入「按全局」可看绝对量对比。
         </p>
       </div>
@@ -610,15 +604,13 @@ function TracePanel({ kpi, onCopy }) {
         <div className="mc-trace-line"><span>文件</span><b>seeds/leads_v1_2.csv</b></div>
         <div className="mc-trace-line"><span>行数</span><b>{c?.total ?? '—'} 行</b></div>
         <div className="mc-trace-line"><span>表</span><b>marketing_campaign_leads</b></div>
-        <div className="mc-trace-line mc-red"><span>未标注</span><b>{c?.blank ?? '—'} 条 ({c ? (c.blank / c.total * 100).toFixed(1) : '—'}%) 🔴</b></div>
       </div>
 
       <div className="mc-trace-card">
         <h4>📐 口径说明</h4>
         <ul className="mc-trace-note">
           <li>产品线为多值字段，统计已按 <code>|</code> 拆分</li>
-          <li>总提及 <b>501</b> ≠ 总线索 <b>403</b>（83 条多产品）</li>
-          <li>未标注 <b>114</b> 条单列，未参与产品统计</li>
+          <li>多值线索在提及口径下可重复计入</li>
           <li>矩阵色阶默认按列归一（Top8 行取 max）</li>
         </ul>
       </div>
@@ -628,12 +620,6 @@ function TracePanel({ kpi, onCopy }) {
         <div className="mc-trace-check">
           <div><b>{c?.total ?? '—'}</b><span>总线索</span></div>
           <div><b>{c?.mention ?? '—'}</b><span>提及</span></div>
-          <div className="mc-red"><b>{c?.blank ?? '—'}</b><span>未标注</span></div>
-          <div><b>{c?.multi ?? '—'}</b><span>多值</span></div>
-        </div>
-        <div className="mc-trace-formula">
-          <code>{c?.formula || '403 = 289 + 114'}</code>
-          <code>{c?.formula2 || '501 ≥ 289'}</code>
         </div>
       </div>
 
@@ -986,9 +972,7 @@ export function MarketingEventLeads() {
             {ev.metrics && ev.metrics.signedOnsite ? <div><b>{ev.metrics.signedOnsite}</b><span>线下实际到会</span></div> : null}
             {ev.metrics && ev.metrics.matchedSignin ? <div><b>{ev.metrics.matchedSignin}</b><span>报名表匹配到场</span></div> : null}
             {ev.metrics && ev.metrics.signedRate ? <div><b>{ev.metrics.signedRate}%</b><span>报名到场率</span></div> : null}
-            {ev.metrics && ev.metrics.companies ? <div><b>{ev.metrics.companies}</b><span>企业数</span></div> : null}
             {ev.metrics && ev.metrics.speakers ? <div><b>{ev.metrics.speakers}</b><span>分享嘉宾</span></div> : null}
-            <div><b>{ev.labeled}</b><span>已标注产品</span></div>
             <div><b>{ev.products[0]?.value || '—'}</b><span>意向产品 Top1</span></div>
             <div><b>{ev.industryTop[0]?.value || '—'}</b><span>行业 Top1</span></div>
             <div><b>{ev.monthSpan}</b><span>进线时段</span></div>
