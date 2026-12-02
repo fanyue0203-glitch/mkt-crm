@@ -56,9 +56,6 @@ export default function Sidebar() {
           <NavLink to="/funnel" className={navItemClass} data-page="funnel">
             <span className="icon">🔄</span>线索转化漏斗
           </NavLink>
-          <NavLink to="/marketing-campaign/event-review" className={navItemClass} data-page="marketing-event-review">
-            <span className="icon">📈</span>营销大会复盘
-          </NavLink>
           <NavGroup id="marketing" icon="📣" label="市场营销获客" open={openMkt} onToggle={() => setOpenMkt(v => !v)}>
             <NavLink to="/marketing-campaign" className={navItemClass} data-page="marketing-campaign">
               <span className="icon">🎫</span>活动获客
@@ -67,6 +64,9 @@ export default function Sidebar() {
               <span className="icon">📰</span>内容获客
             </NavLink>
           </NavGroup>
+          <NavLink to="/marketing-campaign/event-review" className={navItemClass} data-page="marketing-event-review">
+            <span className="icon">📈</span>营销大会复盘
+          </NavLink>
         </div>
         <div className="nav-section">
           <div className="nav-section-title">数据管理</div>
