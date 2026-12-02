@@ -968,10 +968,10 @@ export function MarketingEventLeads() {
         {ev && (
           <div className="mc-ev-funnel">
             {[
-              { k: 'count', label: '活动留资', v: ev.count, c: '#3b82f6' },
-              { k: 'reg', label: '报名人数', v: ev.metrics && ev.metrics.registrations, c: '#34d399' },
-              { k: 'arrive', label: '实际到会', v: ev.metrics && ev.metrics.signedOnsite, c: '#fbbf24' },
-              { k: 'match', label: '报名表匹配到场', v: ev.metrics && (ev.metrics.matchedSignin || ev.metrics.signedOnsite), c: '#a78bfa' },
+              { k: 'count', label: '活动留资', v: ev.count, c: '#0ea5e9' },
+              { k: 'reg', label: '报名人数', v: ev.metrics && ev.metrics.registrations, c: '#10b981' },
+              { k: 'arrive', label: '实际到会', v: ev.metrics && ev.metrics.signedOnsite, c: '#eab308' },
+              { k: 'match', label: '报名表匹配到场', v: ev.metrics && ev.metrics.matchedSignin, c: '#8b5cf6' },
             ].filter(x => x.v !== undefined && x.v !== null && x.v !== '').map((x, i, arr) => (
               <React.Fragment key={x.k}>
                 <div className="mc-ev-fcard" style={{ '--fc': x.c }}>
