@@ -1322,7 +1322,7 @@ app.get('/api/leads/detail', (req, res) => {
   if (year) { where.push("substr(inbound_date,1,4) = ?"); args.push(String(year)); }
   const sql = `SELECT id, company_name, company_short_name, contact_name, contact_title, phone,
                       source_channel, source_detail, product, industry, team, assigned_to,
-                      status, is_claimed, inbound_date, transfer_date, deal_amount
+                      status, is_claimed, is_valid, inbound_date, transfer_date, deal_amount
                FROM leads ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
                ORDER BY COALESCE(NULLIF(transfer_date,''), inbound_date) DESC, id DESC
                LIMIT ?`;
