@@ -159,11 +159,107 @@ function KpiRow({ kpi, nav }) {
   );
 }
 
+
+// ===== 活动转化漏斗总览（每场活动各一条漏斗，口径取自 event_funnel_overview）=====
+function pctOf(a, b) { return b > 0 ? ((a / b) * 100).toFixed(1) + '%' : '—'; }
+
+function FunnelStrip({ f }) {
+  const [open, setOpen] = useState(false);
+  if (!f) return null;
+  const nodes = [
+    { ...f.signup, key: 'signup' },
+    { ...f.arrive, key: 'arrive' },
+    { ...f.lead, key: 'lead' },
+    { ...f.opp, key: 'opp' },
+  ];
+  const rates = ['', pctOf(f.arrive.count, f.signup.count), pctOf(f.lead.count, f.arrive.count), pctOf(f.opp.count, f.lead.count)];
+  const cards = f.extra?.cards || [];
+  return (
+    <div className="mc-funnel">
+      <div className="mc-funnel-head">
+        <div className="mc-funnel-title">
+          <b>{f.eventName}</b>
+          <span className="mc-funnel-date">🗓 {f.eventDate} · 📍 {f.eventPlace}</span>
+        </div>
+        <button className={'mc-btn mc-btn-ghost mc-funnel-toggle' + (open ? ' is-open' : '')} onClick={() => setOpen(o => !o)}>
+          大会转化漏斗总览 {open ? '▴' : '▾'}
+        </button>
+      </div>
+
+      <div className="mc-funnel-flow">
+        {nodes.map((n, i) => (
+          <React.Fragment key={n.key}>
+            {i > 0 && (
+              <div className="mc-funnel-arrow">
+                <span className="mc-funnel-rate">{rates[i]}</span>
+                <span className="mc-funnel-arrow-line">›</span>
+              </div>
+            )}
+            <div className={'mc-funnel-node mc-funnel-node-' + n.key}>
+              <span className="mc-funnel-count">{n.count?.toLocaleString?.() ?? n.count}</span>
+              <span className="mc-funnel-label">{n.label}</span>
+            </div>
+          </React.Fragment>
+        ))}
+      </div>
+
+      {open && (
+        <div className="mc-funnel-detail">
+          <div className="mc-funnel-cards">
+            {cards.map(c => (
+              <div key={c.k} className="mc-funnel-card">
+                <span className="mc-funnel-card-v">{c.v}<i>{c.u}</i></span>
+                <span className="mc-funnel-card-k">{c.k}</span>
+              </div>
+            ))}
+          </div>
+          {f.extra?.lead_split && <p className="mc-funnel-note">🔎 {f.extra.lead_split}</p>}
+          {f.extra?.focus?.length > 0 && (
+            <div className="mc-funnel-focus">
+              <div className="mc-funnel-focus-title">重点商机 / 线索</div>
+              {f.extra.focus.map(x => (
+                <div key={x.cust} className="mc-funnel-focus-row">
+                  <span className={'mc-funnel-tag t-' + x.tag}>{x.tag}</span>
+                  <b>{x.cust}</b>
+                  <span className="mc-funnel-focus-ind">{x.ind}</span>
+                  <span className="mc-funnel-focus-need">{x.need}</span>
+                  <span className="mc-funnel-focus-ppl">{x.ppl}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="mc-funnel-foot">
+            {f.extra?.notes && <p className="mc-funnel-note gray">口径说明：{f.extra.notes}</p>}
+            {f.reportFile && (
+              <a className="mc-btn mc-btn-ghost mc-funnel-dl" href={'/event-review/' + f.reportFile} target="_blank" rel="noreferrer" download>
+                ⬇ 下载复盘报告{f.reportName ? '（' + f.reportName + '）' : ''}
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ===== 活动获客（横排列表）=====
 const EV_PROD_COLORS = { 'AI/大模型': '#8b5cf6', '种草/DOMO': '#6366f1', 'GEO': '#3b82f6', '出海营销': '#ec4899', '消费者洞察': '#06b6d4', '知识图谱': '#14b8a6' };
 function prodColor(name, i) { return EV_PROD_COLORS[name] || ['#3b82f6', '#6366f1', '#8b5cf6', '#06b6d4', '#ec4899'][i % 5]; }
 
-function EventsSection({ data, nav }) {
+// 活动名 → 漏斗口径 key 映射（持久化在 event_funnel_overview.event_key 的映射关系由后端提供）
+function matchFunnel(funnels, campaignName) {
+  if (!funnels || !funnels.length) return null;
+  const n = String(campaignName || '');
+  return funnels.find(f => {
+    const fn = String(f.eventName || '');
+    if (fn === n) return true;
+    if (n.includes('AI·营销大会') || n.includes('AI营销大会')) return f.eventKey === 'ai_marketing_2026';
+    if (n.includes('媒介力学') && n.includes('广州')) return f.eventKey === 'media_forum_gz_2026';
+    return false;
+  }) || null;
+}
+
+function EventsSection({ data, nav, funnels }) {
   if (!data) return <Loading text="⏳ 加载活动获客..." />;
   const events = data.events || [];
   if (!events.length) return null;
@@ -184,7 +280,8 @@ function EventsSection({ data, nav }) {
         {events.map(e => {
           const isSpot = index_of_spot(e, events);
           return (
-            <div key={e.campaign} className="mc-ev-row" style={{ '--ev-accent': e.accent }}
+            <div key={e.campaign} className="mc-ev-block">
+            <div className="mc-ev-row" style={{ '--ev-accent': e.accent }}
               onClick={() => nav('/marketing-campaign/events/' + encodeURIComponent(e.campaign))}>
               <div className="mc-ev-id">
                 <span className="mc-ev-dot" />
@@ -221,6 +318,12 @@ function EventsSection({ data, nav }) {
                 {e.industryTop.slice(0, 3).map(i => <span key={i.value} className="mc-ev-pill">{i.value} {i.count}</span>)}
               </div>
               <div className="mc-ev-arrow">›</div>
+            </div>
+            {matchFunnel(funnels, e.campaign) && (
+              <div className="mc-ev-funnel-wrap" onClick={ev => ev.stopPropagation()}>
+                <FunnelStrip f={matchFunnel(funnels, e.campaign)} />
+              </div>
+            )}
             </div>
           );
         })}
@@ -518,6 +621,7 @@ export default function MarketingCampaign() {
   const [overview, setOverview] = useState(null);
   const [trend, setTrend] = useState(null);
   const [events, setEvents] = useState(null);
+  const [funnels, setFunnels] = useState(null);
   const [active, setActive] = useState(null);
   const [err, setErr] = useState(null);
   const [tagsOpen, setTagsOpen] = useState(false);
@@ -534,6 +638,7 @@ export default function MarketingCampaign() {
     api('/api/marketing-campaign/overview').then(setOverview).catch(() => {});
     api('/api/marketing-campaign/trend').then(setTrend).catch(() => {});
     api('/api/marketing-campaign/events').then(setEvents).catch(() => {});
+    api('/api/event-funnel/list').then(d => setFunnels(d.data)).catch(() => setFunnels([]));
   }, []);
 
   if (err) return <Err error={err} />;
@@ -574,7 +679,7 @@ export default function MarketingCampaign() {
           <KpiRow kpi={kpi} nav={nav} />
 
           {/* 活动获客（线下活动 banner） */}
-          <EventsSection data={events} nav={nav} />
+          <EventsSection data={events} nav={nav} funnels={funnels} />
 
           {/* 模块 A */}
           <ModuleA data={share} active={active} onPick={setActive} nav={nav} />

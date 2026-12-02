@@ -749,8 +749,8 @@ const MC_EVENT_HIGHLIGHT = {
 // 只统计「线下活动」来源的活动（其余为报告下载/公众号等，不属活动）
 app.get('/api/marketing-campaign/events', (req, res) => {
   try {
-    const ONLY = '2026AI·营销大会';
-    const rows = mclRows().filter(r => (r.source_type || '') === '线下活动' && r.campaign_name === ONLY);
+    const ONLY = ['2026AI·营销大会', '2026媒介力学论坛'];
+    const rows = mclRows().filter(r => (r.source_type || '') === '线下活动' && ONLY.includes(r.campaign_name));
     const map = new Map();
     for (const r of rows) {
       const k = r.campaign_name;
@@ -1112,6 +1112,26 @@ app.post('/api/marketing-campaign/reg-snapshot', (req, res) => {
         valid=excluded.valid, pending=excluded.pending, target=excluded.target, note=excluded.note`)
       .run(campaign, stat_date, stat_time, +total, +valid, +pending, +target, note);
     res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+
+// ============================================================
+// 11. 活动转化漏斗总览（event_funnel_overview：每场活动一行）
+// ============================================================
+app.get('/api/event-funnel/list', (req, res) => {
+  try {
+    const rows = db.prepare('SELECT * FROM event_funnel_overview ORDER BY sort_order ASC, event_date DESC').all()
+      .map(r => ({
+        eventKey: r.event_key, eventName: r.event_name, eventDate: r.event_date, eventPlace: r.event_place,
+        signup: { count: r.signup_count, label: r.signup_label, note: r.signup_note },
+        arrive: { count: r.arrive_count, label: r.arrive_label, note: r.arrive_note },
+        lead: { count: r.lead_count, label: r.lead_label, note: r.lead_note },
+        opp: { count: r.opp_count, label: r.opp_label, note: r.opp_note },
+        extra: r.extra_json ? JSON.parse(r.extra_json) : {},
+        reportFile: r.report_file, reportName: r.report_name, remark: r.remark,
+      }));
+    res.json({ data: rows });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 

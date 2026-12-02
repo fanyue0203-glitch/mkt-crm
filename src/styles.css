@@ -1234,3 +1234,58 @@ tr:hover td{background:rgba(255,255,255,.02)}
 .nav-group-head.is-open .nav-caret{color:var(--accent-light)}
 .nav-group-body{margin:2px 0 4px 10px;padding-left:8px;border-left:1px dashed rgba(148,163,184,.28)}
 .nav-group-body .nav-item{font-size:12.5px;padding:8px 10px}
+
+/* ===== 活动转化漏斗总览 ===== */
+.mc-ev-block{border-bottom:1px solid rgba(51,65,85,.55)}
+.mc-ev-block:last-child{border-bottom:0}
+.mc-ev-block .mc-ev-row{border-bottom:0}
+.mc-ev-funnel-wrap{padding:0 16px 14px}
+.mc-funnel{background:linear-gradient(180deg,rgba(37,99,235,.10),rgba(15,23,42,.35));border:1px solid rgba(59,130,246,.28);border-radius:12px;padding:14px 16px}
+.mc-funnel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.mc-funnel-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mc-funnel-title b{font-size:14px;color:#e2e8f0}
+.mc-funnel-date{font-size:11.5px;color:#94a3b8}
+.mc-funnel-toggle{font-size:12px;padding:5px 11px}
+.mc-funnel-toggle.is-open{background:rgba(59,130,246,.22);border-color:rgba(59,130,246,.6)}
+.mc-funnel-flow{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}
+.mc-funnel-node{flex:1 1 0;min-width:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:12px 10px;border-radius:10px;background:rgba(30,41,59,.75);border:1px solid rgba(71,85,105,.7)}
+.mc-funnel-node .mc-funnel-count{font-size:22px;font-weight:800;line-height:1.1;color:#f1f5f9;font-variant-numeric:tabular-nums}
+.mc-funnel-node .mc-funnel-label{font-size:11.5px;color:#94a3b8}
+.mc-funnel-node-signup{background:linear-gradient(180deg,rgba(59,130,246,.30),rgba(30,41,59,.8));border-color:rgba(59,130,246,.55)}
+.mc-funnel-node-arrive{background:linear-gradient(180deg,rgba(16,185,129,.26),rgba(30,41,59,.8));border-color:rgba(16,185,129,.5)}
+.mc-funnel-node-arrive .mc-funnel-count{color:#a7f3d0}
+.mc-funnel-node-lead{background:linear-gradient(180deg,rgba(245,158,11,.26),rgba(30,41,59,.8));border-color:rgba(245,158,11,.5)}
+.mc-funnel-node-lead .mc-funnel-count{color:#fde68a}
+.mc-funnel-node-opp{background:linear-gradient(180deg,rgba(168,85,247,.28),rgba(30,41,59,.8));border-color:rgba(168,85,247,.55)}
+.mc-funnel-node-opp .mc-funnel-count{color:#e9d5ff}
+.mc-funnel-arrow{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:52px}
+.mc-funnel-rate{font-size:11px;font-weight:700;color:#7dd3fc;white-space:nowrap}
+.mc-funnel-arrow-line{font-size:18px;line-height:1;color:#475569}
+.mc-funnel-detail{margin-top:14px;padding-top:14px;border-top:1px dashed rgba(100,116,139,.45)}
+.mc-funnel-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.mc-funnel-card{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:9px;background:rgba(15,23,42,.62);border:1px solid rgba(71,85,105,.55)}
+.mc-funnel-card-v{font-size:18px;font-weight:800;color:#f1f5f9;font-variant-numeric:tabular-nums}
+.mc-funnel-card-v i{font-size:11px;font-weight:600;font-style:normal;color:#94a3b8;margin-left:3px}
+.mc-funnel-card-k{font-size:11px;color:#94a3b8}
+.mc-funnel-note{font-size:11.5px;color:#cbd5e1;margin:10px 0 0}
+.mc-funnel-note.gray{color:#94a3b8}
+.mc-funnel-focus{margin-top:12px;border-radius:9px;background:rgba(15,23,42,.5);border:1px solid rgba(71,85,105,.45);padding:10px 12px}
+.mc-funnel-focus-title{font-size:11.5px;font-weight:700;color:#cbd5e1;margin-bottom:8px}
+.mc-funnel-focus-row{display:grid;grid-template-columns:56px 1.1fr .9fr 1.6fr 60px;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid rgba(51,65,85,.45);font-size:12px}
+.mc-funnel-focus-row:last-child{border-bottom:0}
+.mc-funnel-focus-row b{color:#e2e8f0}
+.mc-funnel-focus-ind,.mc-funnel-focus-need{color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mc-funnel-focus-ppl{color:#fbbf24;font-weight:700;text-align:right}
+.mc-funnel-tag{font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:5px;text-align:center;background:rgba(100,116,139,.3);color:#cbd5e1}
+.mc-funnel-tag.t-商机{background:rgba(239,68,68,.22);color:#fca5a5}
+.mc-funnel-tag.t-高潜{background:rgba(245,158,11,.22);color:#fcd34d}
+.mc-funnel-tag.t-战略{background:rgba(168,85,247,.25);color:#e9d5ff}
+.mc-funnel-foot{margin-top:12px;display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.mc-funnel-dl{font-size:12px;padding:6px 12px;white-space:nowrap}
+@media(max-width:760px){
+  .mc-funnel-flow{gap:4px}
+  .mc-funnel-arrow{min-width:38px}
+  .mc-funnel-rate{font-size:10px}
+  .mc-funnel-focus-row{grid-template-columns:52px 1fr 1fr;row-gap:4px}
+  .mc-funnel-focus-need{grid-column:1/-1}
+}
