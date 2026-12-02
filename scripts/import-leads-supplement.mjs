@@ -96,6 +96,22 @@ const tx = db.transaction((list) => {
 });
 tx(recs);
 
+// 清理「微伴补录」里与同月既有记录重名的行（同名前两字视为同一人）
+const sup = db.prepare("SELECT id, contact_name, substr(inbound_date,1,7) as m FROM leads WHERE requirement LIKE '微伴补录：%'").all();
+const norm2 = (v) => String(v || '').replace(/[\s@微信\-—_]/g, '').slice(0, 2);
+const byMonth = {};
+for (const r of db.prepare("SELECT id, contact_name, substr(inbound_date,1,7) as m FROM leads WHERE COALESCE(requirement,'') NOT LIKE '微伴补录：%'").all()) {
+  const k = r.m + '|' + norm2(r.contact_name);
+  if (!byMonth[k]) byMonth[k] = r.id;
+}
+const del = db.prepare('DELETE FROM leads WHERE id = ?');
+let removed = 0;
+for (const r of sup) {
+  const k = r.m + '|' + norm2(r.contact_name);
+  if (byMonth[k]) { del.run(r.id); removed++; }
+}
+if (removed) console.log('清理重名补录行:', removed);
+
 console.log(`补录完成：新增 ${added} 条，跳过 ${skipped} 条（已存在或无手机号）`);
 const total = db.prepare('SELECT COUNT(*) c FROM leads').get().c;
 console.log('leads 总行数：', total);
