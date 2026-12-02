@@ -1537,10 +1537,16 @@ app.get('/api/sdr/dashboard', (req, res) => {
   trM.forEach(t => { if (!mSet.has(t.month)) { inM.push({ month: t.month, total: 0 }); mSet.add(t.month); } });
   inM.sort((a, b) => a.month.localeCompare(b.month));
 
+  // 有效线索：以玉平报表（sdr_monthly_stats.valid）为准，不用状态反推
+  const validMap = {};
+  db.prepare(`SELECT month, valid FROM sdr_monthly_stats WHERE month >= '2026-01'`).all()
+    .forEach(r => { validMap[r.month] = r.valid; });
+
   const monthly = inM.map(m => ({
     label: m.month,
     month: parseInt(m.month.split('-')[1]) + '月',
     进线: m.total,
+    有效: validMap[m.month] != null ? validMap[m.month] : m.total,
     转出: trMap[m.month] || 0,
     认领: clMap[m.month] || 0,
     转出率: m.total > 0 ? +((trMap[m.month] || 0) / m.total * 100).toFixed(1) : 0,
@@ -1558,11 +1564,11 @@ app.get('/api/sdr/dashboard', (req, res) => {
     total_inbound: sum.inbound,
     total_transferred: sum.transferred,
     total_claimed: sum.claimed,
-    total_valid: db.prepare(`SELECT COUNT(*) c FROM leads WHERE status <> 'closed_lost' AND inbound_date >= '2026-01-01'`).get().c,
+    total_valid: monthly.reduce((a, m) => a + (m.有效 || 0), 0),
     total_deals: db.prepare("SELECT COUNT(*) c FROM leads WHERE status='opportunity'").get().c,
     total_won: db.prepare("SELECT COUNT(*) c FROM leads WHERE status='closed_won'").get().c,
     conversion_rate: sum.inbound > 0 ? +(sum.transferred / sum.inbound * 100).toFixed(1) : 0,
-    valid_rate: sum.inbound > 0 ? +((sum.inbound - db.prepare("SELECT COUNT(*) c FROM leads WHERE status='closed_lost' AND inbound_date >= '2026-01-01'").get().c) / sum.inbound * 100).toFixed(1) : 0,
+    valid_rate: sum.inbound > 0 ? +(monthly.reduce((a, m) => a + (m.有效 || 0), 0) / sum.inbound * 100).toFixed(1) : 0,
     claim_rate: sum.transferred > 0 ? +(sum.claimed / sum.transferred * 100).toFixed(1) : 0,
   };
 
