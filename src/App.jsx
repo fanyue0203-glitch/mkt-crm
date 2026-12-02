@@ -22,6 +22,7 @@ import Funnel from './pages/Funnel.jsx';
 import CeoCustomers from './pages/CeoCustomers.jsx';
 import ImportPage from './pages/ImportPage.jsx';
 import MarketingCampaign, { MarketingLeads, MarketingLeadDetail, MarketingInsight, MarketingEventLeads } from './pages/MarketingCampaign.jsx';
+import MarketingHome from './pages/MarketingHome.jsx';
 import MarketingRegDashboard from './pages/MarketingRegDashboard.jsx';
 import EventReview from './pages/EventReview.jsx';
 import { ContentMarketingDetail } from './pages/ContentMarketing.jsx';
@@ -103,6 +104,7 @@ export default function App() {
             <Route path="/octo/account/:id" element={<AccountReport />} />
             <Route path="/accounts" element={<Accounts />} />
             <Route path="/accounts/:id/detail" element={<Accounts mode="detail" />} />
+            <Route path="/marketing" element={<MarketingHome />} />
             <Route path="/marketing-campaign" element={<MarketingCampaign />} />
             <Route path="/marketing-content" element={<ContentGain />} />
             <Route path="/marketing-campaign/events/:campaign" element={<MarketingEventLeads />} />
