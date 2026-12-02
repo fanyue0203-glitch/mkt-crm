@@ -45,6 +45,8 @@ select option{background:var(--bg-card);color:var(--text)}
 .sidebar-nav{flex:1;padding:12px 0}
 .nav-section{padding:0 10px;margin-bottom:4px}
 .nav-section-title{font-size:10px;text-transform:uppercase;color:var(--text-muted);padding:12px 12px 4px;letter-spacing:1px;font-weight:600}
+.nav-group-label{display:flex;align-items:center;gap:10px;padding:12px 12px 4px;color:var(--text-muted);font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase}
+.nav-group-label .icon{font-size:13px;width:20px;text-align:center}
 .nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius);color:var(--text-secondary);font-size:13px;cursor:pointer;transition:all .15s;margin:1px 0;position:relative}
 .nav-item:hover{background:rgba(255,255,255,.05);color:var(--text)}
 .nav-item.active{background:var(--accent-glow);color:var(--accent-light);font-weight:600}

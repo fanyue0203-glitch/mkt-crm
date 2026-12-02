@@ -103,6 +103,7 @@ export default function App() {
             <Route path="/accounts" element={<Accounts />} />
             <Route path="/accounts/:id/detail" element={<Accounts mode="detail" />} />
             <Route path="/marketing-campaign" element={<MarketingCampaign />} />
+            <Route path="/marketing-content" element={<ContentGain />} />
             <Route path="/marketing-campaign/events/:campaign" element={<MarketingEventLeads />} />
             <Route path="/marketing-campaign/leads" element={<MarketingLeads />} />
             <Route path="/marketing-campaign/leads/:id" element={<MarketingLeadDetail />} />
