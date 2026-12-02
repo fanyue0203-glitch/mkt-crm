@@ -96,6 +96,25 @@ const tx = db.transaction((list) => {
 });
 tx(recs);
 
+// 规范化补录行的姓名：去掉微伴昵称里的渠道后缀；渠道名当姓名的置为未留名
+const cleanName = (n) => {
+  let v = String(n || '').replace(/@微信/g, '');
+  v = v.replace(/[-—\s]*(明略官网|秒针官网|明略公众号|官方微信|官网|公众号|魔方[Pp]ro.*|自注册).*$/, '');
+  if (/展台单页|渠道码|活码/.test(v)) return '未留名';
+  return v.trim() || '未留名';
+};
+const supRows = db.prepare("SELECT id, contact_name FROM leads WHERE requirement LIKE '%补录%'").all();
+const fixName = db.prepare('UPDATE leads SET contact_name = ? WHERE id = ?');
+let renamed = 0;
+const txR = db.transaction((list) => {
+  for (const r of list) {
+    const c = cleanName(r.contact_name);
+    if (c !== r.contact_name) { fixName.run(c, r.id); renamed++; }
+  }
+});
+txR(supRows);
+if (renamed) console.log('规范化补录行姓名:', renamed);
+
 // 清理「微伴补录」里与同月既有记录重名的行（同名前两字视为同一人）
 const sup = db.prepare("SELECT id, contact_name, substr(inbound_date,1,7) as m FROM leads WHERE requirement LIKE '微伴补录：%'").all();
 const norm2 = (v) => String(v || '').replace(/[\s@微信\-—_]/g, '').slice(0, 2);
