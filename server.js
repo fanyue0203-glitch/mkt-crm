@@ -1550,6 +1550,7 @@ app.get('/api/history/:table/:id', (req, res) => {
 
 // ===== SDR Dashboard 聚合API =====
 app.get('/api/sdr/dashboard', (req, res) => {
+  try {
   // 1. 月度趋势 & KPI：全部来自 leads 明细，下钻与展示同源
   const inM = db.prepare(`SELECT strftime('%Y-%m', inbound_date) as month,
       COUNT(*) as total,
@@ -1783,6 +1784,10 @@ app.get('/api/sdr/dashboard', (req, res) => {
     recentLeads,
     dataDate
   });
+  } catch (e) {
+    console.error('[sdr/dashboard]', e);
+    res.status(500).json({ error: e.message, stack: String(e.stack).split('\n').slice(0,3) });
+  }
 });
 
 // ===== SDR月度统计CRUD（千寻录完线索后自动更新）=====
