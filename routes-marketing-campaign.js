@@ -434,6 +434,23 @@ const MC_PRODUCT_COLORS = {
   '出海营销': '#ec4899',
 };
 
+
+// 产品表述 → 标准产品线（用于展位登记、媒介力学转出意向等人工标注的意向产品）
+const MC_PRODUCT_ALIAS = [
+  [/消费者洞察|CBP/i, '消费者洞察'],
+  [/DOMO|微伴/i, '种草/DOMO'],
+  [/GEO|geo|前置研究|AI\s*搜索/i, 'GEO'],
+  [/AIGC|如意|ruyi|大模型|AI\s*应用|AI\s*研发|AI\s*导购|AI\s*客服|数字人|导购/i, 'AI/大模型'],
+  [/AdEff|adeff|广告监测|监测|投流|RTA|rta|投效|投放/i, '广告监测'],
+  [/出海|海外|合规/i, '出海营销'],
+];
+function mcNormProducts(text) {
+  const v = String(text || '');
+  const out = [];
+  for (const [re, name] of MC_PRODUCT_ALIAS) if (re.test(v) && !out.includes(name)) out.push(name);
+  return out;
+}
+
 function mcSplitProducts(row) {
   const v = String(row.product_interest || '').trim();
   if (!v) return [];
@@ -447,6 +464,60 @@ function mcEventRows() {
   const ONLY_PREFIX = ['2026媒介力学论坛'];
   const inScope = n => ONLY_EXACT.includes(n) || ONLY_PREFIX.some(p => String(n || '').startsWith(p));
   return mclRows().filter(r => (r.source_type || '') === '线下活动' && inScope(r.campaign_name));
+}
+
+
+// 意向产品清晰来源：① 展位登记意向（AI 营销大会现场） ② 媒介力学转出意向（项目总结 8 家） ③ 留资需求原文
+const MC_GZ_TRANSFER = [
+  { company: '嘉顿', industry: '食品饮料', products: '种草/DOMO', ppl: '10万', stage: '商机' },
+  { company: '莲藕健康', industry: '医药', products: 'GEO', ppl: '20万', stage: '高潜' },
+  { company: '维他奶', industry: '饮料快消', products: 'AI/大模型', ppl: '10万', stage: '高潜' },
+  { company: '宝洁', industry: '快消', products: '消费者洞察|AI/大模型|GEO|种草/DOMO', ppl: '', stage: '战略' },
+  { company: '徕芬', industry: '日常护理', products: '种草/DOMO', ppl: '5万', stage: '关注' },
+  { company: '分众传媒', industry: '媒体', products: '广告监测', ppl: '', stage: '关注' },
+  { company: '玛氏箭牌', industry: '快消', products: '消费者洞察|AI/大模型', ppl: '', stage: '关注' },
+  { company: '康辉旅游/天耘科技', industry: '旅游/ICT', products: 'AI/大模型', ppl: '', stage: '待分配' },
+];
+
+// 返回 [{product, aiEvent, aiBooth, gzTransfer, fromNeeds, total, companies:Set}]
+function mcIntentProducts() {
+  const rows = mcEventRows();
+  const out = {};
+  MC_PRODUCTS.forEach(p => out[p] = { product: p, aiEvent: 0, aiBooth: 0, gzTransfer: 0, fromNeeds: 0, total: 0 });
+
+  // ① 展位登记（AI 营销大会现场意向登记）
+  let booths = [];
+  try { booths = db.prepare('SELECT * FROM marketing_booth_intents').all(); } catch (e) { booths = []; }
+  for (const b of booths) {
+    for (const p of mcNormProducts(`${b.demand_product || ''} ${b.demand_desc || ''}`)) {
+      if (!out[p]) continue;
+      out[p].aiBooth++;
+    }
+  }
+
+  // ② 媒介力学广州场转出意向
+  for (const g of MC_GZ_TRANSFER) {
+    for (const p of mcNormProducts(g.products)) if (out[p]) out[p].gzTransfer++;
+  }
+
+  // ③ AI 大会留资里的产品标注
+  for (const r of rows) {
+    const ps = mcSplitProducts(r);
+    if (!ps.length) continue;
+    for (const p of ps) if (out[p]) out[p].aiEvent++;
+  }
+
+  // ④ 需求原文里的产品信号（广州场那 3 条真需求 + 大会里产品字段为空但有需求描述的）
+  for (const r of rows) {
+    if (mcSplitProducts(r).length) continue;
+    for (const p of mcNormProducts(r.needs_text)) if (out[p]) out[p].fromNeeds++;
+  }
+
+  MC_PRODUCTS.forEach(p => {
+    const o = out[p];
+    o.total = o.aiEvent + o.aiBooth + o.gzTransfer + o.fromNeeds;
+  });
+  return out;
 }
 
 function mcBase() {
@@ -485,10 +556,8 @@ function mcCustomerTypeGroup(t = '') {
 app.get('/api/marketing-campaign/kpi', (req, res) => {
   try {
     const b = mcBase();
-    const prodCnt = {};
-    for (const p of MC_PRODUCTS) prodCnt[p] = 0;
-    for (const r of b.rows) for (const p of mcSplitProducts(r)) if (p in prodCnt) prodCnt[p]++;
-    const top1 = Object.entries(prodCnt).sort((a, c) => c[1] - a[1])[0];
+    const intent = mcIntentProducts();
+    const top1 = MC_PRODUCTS.map(p => [p, intent[p] ? intent[p].total : 0]).sort((a, c) => c[1] - a[1])[0];
     const industries = new Set(b.rows.map(r => r.industry_group).filter(Boolean));
 
     // Top8 行业覆盖线索数
@@ -521,42 +590,33 @@ app.get('/api/marketing-campaign/kpi', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// ===== 11. 模块 A 产品需求占比 =====
+// ===== 11. 模块 A 产品需求占比（意向产品按清晰来源统计）=====
 app.get('/api/marketing-campaign/product-share', (req, res) => {
   try {
     const b = mcBase();
-    const cnt = {};
-    const rowsByProduct = {};
-    for (const p of MC_PRODUCTS) { cnt[p] = 0; rowsByProduct[p] = []; }
-    for (const r of b.rows) {
-      for (const p of mcSplitProducts(r)) {
-        if (p in cnt) { cnt[p]++; rowsByProduct[p].push(r.id); }
-      }
-    }
-    // 行业分布数（给 tooltip 用）
-    const indByProduct = {};
-    for (const p of MC_PRODUCTS) {
-      indByProduct[p] = new Set(b.rows.filter(r => mcSplitProducts(r).includes(p)).map(r => r.industry_group).filter(Boolean)).size;
-    }
-
-    const items = MC_PRODUCTS.map(p => ({
-      product: p,
-      color: MC_PRODUCT_COLORS[p],
-      mention: cnt[p],
-      pctMention: +(cnt[p] / b.mention * 100).toFixed(1),
-      pctLead: +(cnt[p] / b.labeled * 100).toFixed(1),
-      industrySpread: indByProduct[p],
-    }));
+    const intent = mcIntentProducts();
+    const base = b.total || 1;
+    const items = MC_PRODUCTS.map(p => {
+      const o = intent[p];
+      return {
+        product: p,
+        color: MC_PRODUCT_COLORS[p],
+        mention: o ? o.total : 0,
+        pctMention: +((o ? o.total : 0) / base * 100).toFixed(1),
+        pctLead: +((o ? o.total : 0) / base * 100).toFixed(1),
+        industrySpread: 0,
+        breakdown: o ? { aiEvent: o.aiEvent, aiBooth: o.aiBooth, gzTransfer: o.gzTransfer, fromNeeds: o.fromNeeds } : null,
+      };
+    }).sort((a, c) => c.mention - a.mention);
 
     res.json({
       items,
       longTail: items.slice(4).map(i => i.product),
       meta: {
-        denominator: { mention: b.mention, labeled: b.labeled },
-        note: `提及占比分母=${b.mention}（多值拆分后总提及）｜线索渗透分母=${b.labeled}（有产品标注的线索）`,
-        caution: '禁止以 403 为分母，否则多值线索被重复计入分母',
+        denominator: { total: b.total },
+        note: '意向产品来源：① 营销大会展位登记意向 ② 营销大会留资产品标注 ③ 媒介力学广州场转出意向 ④ 留资需求原文命中（四类合并去重按产品线计数）',
       },
-      check: { mentionSum: items.reduce((s, i) => s + i.mention, 0) },
+      check: { intentSum: items.reduce((s, i) => s + i.mention, 0) },
     });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
