@@ -22,7 +22,7 @@ function Card({ title, sub, extra, children }) {
   );
 }
 
-// ===== 模块 A · 需求关键词词云 + 产品线分布 =====
+// ===== 模块 A · 需求关键词标签云 + 产品线分布 =====
 function ModuleA() {
   const nav = useNavigate();
   const [d, setD] = useState(null);
@@ -32,42 +32,37 @@ function ModuleA() {
   if (!d) return <Card title="模块 A · 需求关键词 & 产品线分布"><Loading /></Card>;
 
   const kws = d.keywords || [];
-  const maxKw = Math.max(...kws.map(k => k.count), 1);
-  const minKw = Math.min(...kws.map(k => k.count), 1);
-  // 词云：字号 13~34px 线性映射，点击下钻到命中该关键词的转出线索
-  const sizeOf = c => {
-    const t = (Math.sqrt(c) - Math.sqrt(minKw)) / (Math.sqrt(maxKw) - Math.sqrt(minKw) || 1);
-    return Math.round(13 + t * 21);
-  };
+  // 关键词去掉自定义色块 → 用深色玻璃卡片 + 字号映射，多词也放得下
+  const sizeOf = c => Math.max(0.6, Math.min(3.2, Math.sqrt(c) / Math.sqrt(d.total || 1) * 9)).toFixed(2) + 'rem';
   const prods = (d.products || []).filter(p => p.name !== '未提及');
   const pieCfg = {
-    type: 'pie',
+    type: 'doughnut',
     data: {
       labels: prods.map(p => p.name),
       datasets: [{
         data: prods.map(p => p.count),
-        backgroundColor: prods.map((p, i) => PROD_COLOR[p.name] || KW_COLOR[i % KW_COLOR.length]),
-        borderColor: 'rgba(15,23,42,.9)', borderWidth: 2,
+        backgroundColor: prods.map((p, i) => (PROD_COLOR[p.name] || KW_COLOR[i % KW_COLOR.length]) + 'e6'),
+        borderColor: 'rgba(15,23,42,.9)', borderWidth: 2, hoverOffset: 6,
       }],
     },
     options: {
-      responsive: true, maintainAspectRatio: false,
+      responsive: true, maintainAspectRatio: false, cutout: '62%',
       plugins: {
-        legend: { position: 'right', labels: { color: '#94a3b8', font: { size: 11 }, boxWidth: 10, padding: 10 } },
+        legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 11 }, boxWidth: 10, padding: 12 } },
         tooltip: { callbacks: { label: c => ` ${c.label}：${c.raw} 条（${(c.raw / prods.reduce((a, b) => a + b.count, 0) * 100).toFixed(1)}%）` } },
       },
     },
   };
   return (
     <Card title="模块 A · 需求关键词 & 产品线分布"
-      sub={`转出线索 ${d.total} 条 · 关键词按需求原文命中（可多选）· 点词云/饼图下钻到具体线索`}>
+      sub={`转出线索 ${d.total} 条 · 关键词按需求原文命中（可多选）· 点关键词/产品线下钻到具体线索`}>
       <div className="cm-a-grid">
-        <div className="cm-a-col">
-          <div className="cm-a-title">🔥 需求关键词词云</div>
+        <div className="cm-a-col cm-a-col-wide">
+          <div className="cm-a-title">🔥 需求关键词</div>
           <div className="cm-cloud">
-            {kws.map((k, i) => (
+            {kws.map(k => (
               <span key={k.name} className="cm-cloud-word"
-                style={{ fontSize: sizeOf(k.count), color: KW_COLOR[i % KW_COLOR.length], opacity: 0.65 + 0.35 * (k.count / maxKw) }}
+                style={{ fontSize: sizeOf(k.count) }}
                 title={`${k.count} 条 · 占 ${k.pct}% · 点击查看线索`}
                 onClick={() => nav('/marketing-content/transferred/lead?kw=' + encodeURIComponent(k.name))}>
                 {k.name}
@@ -78,7 +73,7 @@ function ModuleA() {
         </div>
         <div className="cm-a-col">
           <div className="cm-a-title">🎯 产品线分布</div>
-          <div className="cm-pie" style={{ height: 260 }}>
+          <div className="cm-pie" style={{ height: 240 }}>
             {prods.length ? <ChartCanvas config={pieCfg} /> : <div className="mc-empty">暂无产品线标注</div>}
           </div>
           <div className="cm-prod-legend">
@@ -419,7 +414,7 @@ function TagZone() {
   );
 }
 
-// ===== 内容获客主页：漏斗两节点 + 三张入口卡 =====
+// ===== 内容获客主页：三张入口卡 + 模块 A/B/C + 标签 =====
 const TIER_META = [
   { tier: 'wecom', icon: '🧩', title: '企微新增好友', sub: '全年新增 · 漏斗①', color: '#60a5fa' },
   { tier: 'retained', icon: '📄', title: '内容营销留资', sub: '领取内容资料 · 漏斗②', color: '#34d399' },
@@ -428,53 +423,12 @@ const TIER_META = [
 
 export function ContentGainHome() {
   const nav = useNavigate();
-  const [funnel, setFunnel] = useState(null);
-  const [err, setErr] = useState(null);
-
   useEffect(() => { setHeader('📰 内容获客', null); }, []);
-  useEffect(() => { api('/api/content-gain/funnel').then(setFunnel).catch(e => setErr(e.message)); }, []);
-
-  if (err) return <Err error={err} />;
-  const val = t => t === 'wecom' ? funnel?.wecom : t === 'retained' ? funnel?.retained : funnel?.transferred;
 
   return (
     <div className="mc-wrap mc-v2">
       <div className="mc-layout">
         <main className="mc-main">
-          <div className="cm-hero">
-            <div className="cm-hero-head">
-              <h3>内容获客</h3>
-            </div>
-            <div className="cm-hero-flow">
-              <div className="cm-hero-node" onClick={() => nav('/marketing-content/retained')}>
-                <div className="cm-hero-lb">内容营销留资</div>
-                <div className="cm-hero-v">{funnel?.retained ?? '—'}</div>
-                <div className="cm-hero-sub">领取内容资料</div>
-              </div>
-              <div className="cm-hero-arrow"><span>{funnel?.rates?.retainedRate ?? '—'}%</span>→</div>
-              <div className="cm-hero-node" onClick={() => nav('/marketing-content/transferred')}>
-                <div className="cm-hero-lb">转出销售跟进</div>
-                <div className="cm-hero-v">{funnel?.transferred ?? '—'}</div>
-                <div className="cm-hero-sub">已分配销售</div>
-              </div>
-            </div>
-          </div>
-
-          <div className="cm-entry-grid">
-            {TIER_META.map(m => (
-              <div key={m.tier} className="cm-entry-card" style={{ '--ce-color': m.color }}
-                onClick={() => nav('/marketing-content/' + m.tier)}>
-                <div className="cm-entry-icon">{m.icon}</div>
-                <div className="cm-entry-main">
-                  <div className="cm-entry-title">{m.title}</div>
-                  <div className="cm-entry-sub">{m.sub}</div>
-                </div>
-                <div className="cm-entry-num">{val(m.tier) ?? '—'}</div>
-                <div className="cm-entry-arrow">›</div>
-              </div>
-            ))}
-          </div>
-
           <ModuleA />
           <ModuleB />
           <ModuleC />
