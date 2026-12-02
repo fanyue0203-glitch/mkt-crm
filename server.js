@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url';
 import db from './db.js';
 import setMarketingCampaignRoutes from './routes-marketing-campaign.js';
 import setMarketingContentRoutes from './routes-marketing-content.js';
+import setContentGainRoutes from './routes-content-gain.js';
 import setTagSystemRoutes from './routes-tag-system.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -68,6 +69,7 @@ const ROUTE_MODULE_MAP = [
   { pattern: /^\/api\/stats/, module: 'stats' },
   { pattern: /^\/api\/sdr\//, module: 'stats' },
   { pattern: /^\/api\/marketing-campaign\//, module: 'marketing_campaign_leads' },
+  { pattern: /^\/api\/content-gain\//, module: 'marketing_campaign_leads' },
   { pattern: /^\/api\/import/, module: 'import' },
 ];
 
@@ -1764,6 +1766,7 @@ app.post('/api/sdr/count-transfer', (req, res) => {
 // ===== 市场营销活动获客板块路由 =====
 setMarketingCampaignRoutes(app, db);
 setMarketingContentRoutes(app, db);
+setContentGainRoutes(app, db);
 setTagSystemRoutes(app, db);
 
 // ===== SDR Dashboard 看板页面（iframe嵌入用，线索转化→数据看板tab）=====
