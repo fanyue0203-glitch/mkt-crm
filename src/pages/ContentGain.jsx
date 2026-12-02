@@ -474,13 +474,19 @@ export function ContentGainHome() {
               </div>
             ))}
           </div>
+
+          <ModuleA />
+          <ModuleB />
+          <ModuleC />
+          <ModuleD />
+          <TagZone />
         </main>
       </div>
     </div>
   );
 }
 
-// ===== 三级页 · 单类明细 =====
+// ===== 三级页 · 单类明细（只放明细，不放分析）=====
 export function ContentTierDetail({ tier }) {
   const nav = useNavigate();
   const meta = TIER_META.find(m => m.tier === tier) || TIER_META[0];
@@ -495,11 +501,6 @@ export function ContentTierDetail({ tier }) {
           </div>
           <TierTable tier={tier} id={'tier-' + tier} title={meta.icon + ' ' + meta.title + '明细'}
             hint={meta.sub} key={tier} />
-          <ModuleA />
-          <ModuleB />
-          <ModuleC />
-          <ModuleD />
-          <TagZone />
         </main>
       </div>
     </div>

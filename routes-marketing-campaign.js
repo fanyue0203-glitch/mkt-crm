@@ -741,9 +741,9 @@ app.get('/api/marketing-campaign/source-product', (req, res) => {
 // 按 campaign_name 聚合，每场活动一张 banner；下钻即该活动原表（复用 /leads?campaign=）
 const MC_EVENT_HIGHLIGHT = {
   '2026AI·营销大会': { accent: '#7c3aed', tag: 'AI 原生', note: '复盘口径（2026-11-25 定稿）：报名1128 · 线下实际到会470（VIP79/媒体11/纸质签到）· 报名表匹配到场355 · 958家企业',
-    metrics: { registrations: 1128, signedOnsite: 470, matchedSignin: 355, signedRate: 31.5, signedRateOnsite: '41.7%（到会/签到口径）', companies: 958, eventDate: '2026-11-25' } },
+    metrics: { registrations: 1128, signedOnsite: 470, matchedSignin: 355, signedRate: 41.7, companies: 958, eventDate: '2026-11-25' } },
   '2026媒介力学论坛': { accent: '#2563eb', tag: '存量', note: '广州场 2026-09-03 广州卓美亚酒店（第七届·媒介力学论坛），15位分享嘉宾；留资43条全部来自广东省',
-    metrics: { registrations: null, signedOnsite: null, companies: 25, eventDate: '2026-09-03', speakers: 15 } },
+    metrics: { registrations: 259, signedOnsite: 146, signedRate: 56.4, companies: 25, eventDate: '2026-09-03', speakers: 15 } },
 };
 
 // 只统计「线下活动」来源的活动（其余为报告下载/公众号等，不属活动）
