@@ -56,7 +56,7 @@ function ModuleA() {
     options: {
       responsive: true, maintainAspectRatio: false, cutout: '62%',
       plugins: {
-        legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 11 }, boxWidth: 10, padding: 12 } },
+        legend: { display: false },
         tooltip: { callbacks: { label: c => ` ${c.label}：${c.raw} 条（${(c.raw / prods.reduce((a, b) => a + b.count, 0) * 100).toFixed(1)}%）` } },
       },
     },
