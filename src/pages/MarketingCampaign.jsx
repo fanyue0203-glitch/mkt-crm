@@ -248,26 +248,11 @@ function prodColor(name, i) { return EV_PROD_COLORS[name] || ['#3b82f6', '#6366f
 
 // 活动名 → 漏斗口径 key 映射（持久化在 event_funnel_overview.event_key 的映射关系由后端提供）
 function matchFunnel(funnels, campaignName) {
-  if (!funnels || !funnels.length) return null;
-  const n = String(campaignName || '');
-  // 1) 精确匹配
-  const exact = funnels.find(f => String(f.eventName || '') === n);
-  if (exact) return exact;
-  // 2) 关键词匹配：媒介力学按场次（广州/上海/北京…）对齐，避免不同场次互相串数据
-  if (n.includes('AI·营销大会') || n.includes('AI营销大会')) return funnels.find(f => f.eventKey === 'ai_marketing_2026') || null;
-  if (n.includes('媒介力学')) {
-    const CITY_MAP = { 广州: 'media_forum_gz_2026', 上海: 'media_forum_sh_2026' };
-    const city = Object.keys(CITY_MAP).find(c => n.includes(c));
-    if (city) return funnels.find(f => f.eventKey === CITY_MAP[city]) || null;
-    // 活动名未带城市：只有一个媒介力学场次时才兜底，避免错配
-    const all = funnels.filter(f => String(f.eventKey).startsWith('media_forum_'));
-    return all.length === 1 ? all[0] : null;
-  }
-  // 3) 宽松包含
-  return funnels.find(f => {
-    const fn = String(f.eventName || '');
-    return n && (fn.includes(n) || n.includes(fn.replace(/·.*$/, '')));
-  }) || null;
+  if (!funnels || !funnels.length || !campaignName) return null;
+  const n = String(campaignName);
+  // 只做精确名匹配：活动名由源表导入时决定，漏斗口径名与 banner 名必须一字不差。
+  // 不做城市/关键词猜配，避免不同场次（广州/上海）互相串数据。
+  return funnels.find(f => String(f.eventName || '') === n) || null;
 }
 
 // ===== 整条长 banner 可点进明细；右下角保留「大会转化漏斗总览 ▾」=====
