@@ -111,6 +111,10 @@ function filterRows(rows, q, f) {
   if (f.source) out = out.filter(r => r.source === f.source);
   if (f.province) out = out.filter(r => (r.province || '未填') === f.province);
   if (f.month) out = out.filter(r => r.month === f.month);
+  // 关键词下钻：命中该需求关键词（按 KW_DEF 同口径打标后匹配）
+  if (f.kw) out = out.filter(r => (r.kw_tags || []).includes(f.kw));
+  // 产品线下钻：命中该产品线（含「未提及」）
+  if (f.prod) out = out.filter(r => (r.prod_tags || []).includes(f.prod));
   if (q) {
     const s = String(q).toLowerCase();
     out = out.filter(r => ['contact_name', 'nickname', 'company_name', 'need_text', 'industry_raw', 'channel', 'tags', 'province', 'city', 'phone']
@@ -140,8 +144,8 @@ export function setContentTierRoutes(app) {
     try {
       const tier = req.params.tier;
       if (!FIELDS[tier]) return res.status(400).json({ error: 'tier 不合法' });
-      const { q = '', industry = '', source = '', province = '', month = '', page = 1, size = 20, sort = 'created_date', dir = 'desc' } = req.query;
-      let rows = filterRows(loadTier(tier), q, { industry, source, province, month });
+      const { q = '', industry = '', source = '', province = '', month = '', kw = '', prod = '', page = 1, size = 20, sort = 'created_date', dir = 'desc' } = req.query;
+      let rows = filterRows(loadTier(tier), q, { industry, source, province, month, kw, prod });
       rows.sort((a, b) => {
         const av = String(a[sort] || ''), bv = String(b[sort] || '');
         return (dir === 'asc' ? 1 : -1) * av.localeCompare(bv, 'zh') || (a.id - b.id);
