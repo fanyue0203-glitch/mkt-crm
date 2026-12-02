@@ -454,6 +454,7 @@ function renderDashboard(DATA) {
       const params = {};
       const key = kind === 'source' ? 'sources' : (kind === 'product' ? 'products' : 'teams');
       params[key] = rawList(kind, p.name).join('|');
+      if (kind === 'product') params.status = 'transferred';  // 产品分布只统计转出线索
       const label = (kind === 'source' ? '来源' : kind === 'product' ? '产品' : '团队') + '：' + p.name;
       drillAll(label, params);
     });
