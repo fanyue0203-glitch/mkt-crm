@@ -1304,15 +1304,15 @@ app.get('/api/leads/detail', (req, res) => {
   if (source) { where.push('source_channel = ?'); args.push(source); }
   if (req.query.sources) {
     const list = String(req.query.sources).split('|').filter(Boolean);
-    if (list.length) { where.push(`source_channel IN (${list.map(() => '?').join(',')})`); args.push(...list); }
+    if (list.length) { where.push(`TRIM(source_channel) IN (${list.map(() => '?').join(',')})`); args.push(...list.map(x => String(x).trim())); }
   }
   if (req.query.products) {
     const list = String(req.query.products).split('|').filter(Boolean);
-    if (list.length) { where.push(`product IN (${list.map(() => '?').join(',')})`); args.push(...list); }
+    if (list.length) { where.push(`TRIM(product) IN (${list.map(() => '?').join(',')})`); args.push(...list.map(x => String(x).trim())); }
   }
   if (req.query.teams) {
     const list = String(req.query.teams).split('|').filter(Boolean);
-    if (list.length) { where.push(`team IN (${list.map(() => '?').join(',')})`); args.push(...list); }
+    if (list.length) { where.push(`TRIM(team) IN (${list.map(() => '?').join(',')})`); args.push(...list.map(x => String(x).trim())); }
   }
   if (product) { where.push('product = ?'); args.push(product); }
   if (team) { where.push('team = ?'); args.push(team); }
@@ -1632,8 +1632,9 @@ app.get('/api/sdr/dashboard', (req, res) => {
   const channelsFinal = {};
   let otherSum = 0;
   sortedCh.forEach(([k,v], i) => {
-    if (i < 12) channelsFinal[k] = v;
-    else otherSum += v;
+    if (i < 12) { channelsFinal[k] = v; return; }
+    otherSum += v;
+    (channelRaws['其他'] = channelRaws['其他'] || []).push(...(channelRaws[k] || [k]));
   });
   if (otherSum > 0) channelsFinal['其他'] = (channelsFinal['其他']||0) + otherSum;
 
@@ -1704,8 +1705,9 @@ app.get('/api/sdr/dashboard', (req, res) => {
   const teamsFinal = {};
   let teamOther = 0;
   sortedTeam.forEach(([k,v], i) => {
-    if (i < 10) teamsFinal[k] = v;
-    else teamOther += v;
+    if (i < 10) { teamsFinal[k] = v; return; }
+    teamOther += v;
+    (teamRaws['其他'] = teamRaws['其他'] || []).push(...(teamRaws[k] || [k]));
   });
   if (teamOther > 0) teamsFinal['其他'] = (teamsFinal['其他']||0) + teamOther;
 
