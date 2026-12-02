@@ -1,9 +1,37 @@
-import React from 'react';
-import { NavLink } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 
 const navItemClass = ({ isActive }) => 'nav-item' + (isActive ? ' active' : '');
 
+// 折叠式一级分组（默认收起，点标题才展开二级）
+function NavGroup({ id, icon, label, open, onToggle, children }) {
+  return (
+    <div className="nav-group">
+      <div
+        className={'nav-group-head' + (open ? ' is-open' : '')}
+        onClick={onToggle}
+        role="button"
+        tabIndex={0}
+        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggle(); } }}
+      >
+        <span className="icon">{icon}</span>
+        <span className="nav-group-text">{label}</span>
+        <span className="nav-caret">{open ? '▾' : '▸'}</span>
+      </div>
+      {open && <div className="nav-group-body">{children}</div>}
+    </div>
+  );
+}
+
 export default function Sidebar() {
+  const location = useLocation();
+  // 一级分组：市场营销获客 展开/收起
+  const [openMkt, setOpenMkt] = useState(false);
+  // 落在获客相关路由上时自动展开，方便定位
+  useEffect(() => {
+    if (/^\/(marketing|marketing-campaign|marketing-content)/.test(location.pathname)) setOpenMkt(true);
+  }, [location.pathname]);
+
   return (
     <aside className="sidebar">
       <div className="sidebar-logo">
@@ -31,9 +59,14 @@ export default function Sidebar() {
           <NavLink to="/marketing-campaign/event-review" className={navItemClass} data-page="marketing-event-review">
             <span className="icon">📈</span>营销大会复盘
           </NavLink>
-          <NavLink to="/marketing" className={navItemClass} data-page="marketing">
-            <span className="icon">📣</span>市场营销获客
-          </NavLink>
+          <NavGroup id="marketing" icon="📣" label="市场营销获客" open={openMkt} onToggle={() => setOpenMkt(v => !v)}>
+            <NavLink to="/marketing-campaign" className={navItemClass} data-page="marketing-campaign">
+              <span className="icon">🎫</span>活动获客
+            </NavLink>
+            <NavLink to="/marketing-content" className={navItemClass} data-page="marketing-content">
+              <span className="icon">📰</span>内容获客
+            </NavLink>
+          </NavGroup>
         </div>
         <div className="nav-section">
           <div className="nav-section-title">数据管理</div>

@@ -1223,3 +1223,14 @@ tr:hover td{background:rgba(255,255,255,.02)}
   .evr-dock{right:12px;bottom:14px;gap:8px}
   .evr-back{display:none}
 }
+
+/* ===== 侧边栏折叠分组（一级标题 + 下拉箭头，点开才显示二级）===== */
+.nav-group{margin:1px 0}
+.nav-group-head{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius);color:var(--text-secondary);font-size:13px;cursor:pointer;transition:all .15s;user-select:none}
+.nav-group-head:hover{background:rgba(255,255,255,.05);color:var(--text)}
+.nav-group-head.is-open{color:var(--text);font-weight:600}
+.nav-group-text{flex:1;text-align:left}
+.nav-caret{font-size:10px;color:var(--text-muted);transition:transform .15s;width:10px;text-align:center}
+.nav-group-head.is-open .nav-caret{color:var(--accent-light)}
+.nav-group-body{margin:2px 0 4px 10px;padding-left:8px;border-left:1px dashed rgba(148,163,184,.28)}
+.nav-group-body .nav-item{font-size:12.5px;padding:8px 10px}
