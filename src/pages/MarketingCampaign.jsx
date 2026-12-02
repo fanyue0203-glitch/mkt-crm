@@ -263,70 +263,71 @@ function EventsSection({ data, nav, funnels }) {
   if (!data) return <Loading text="⏳ 加载活动获客..." />;
   const events = data.events || [];
   if (!events.length) return null;
-  const maxCount = Math.max(...events.map(e => e.count), 1);
+
+  // 极简版：每场活动 = 标题行 + 一行漏斗（漏斗节点可点，直达该活动三级明细表）
+  const HoverFunnel = ({ e }) => {
+    const f = matchFunnel(funnels, e.campaign);
+    const toDetail = () => nav('/marketing-campaign/events/' + encodeURIComponent(e.campaign));
+    if (!f) {
+      return (
+        <div className="mc-ev2-flow">
+          <button className="mc-ev2-node" onClick={toDetail}>
+            <span className="v">{e.count}</span><span className="l">活动留资</span>
+          </button>
+          <span className="mc-ev2-hint">点击进入该活动明细表</span>
+        </div>
+      );
+    }
+    const nodes = [
+      { ...f.signup, key: 'signup' },
+      { ...f.arrive, key: 'arrive' },
+      { ...f.lead, key: 'lead' },
+      { ...f.opp, key: 'opp' },
+    ];
+    const rates = ['', pctOf(f.arrive.count, f.signup.count), pctOf(f.lead.count, f.arrive.count), pctOf(f.opp.count, f.lead.count)];
+    return (
+      <div className="mc-ev2-flow">
+        {nodes.map((n, i) => (
+          <React.Fragment key={n.key}>
+            {i > 0 && (
+              <div className="mc-ev2-arrow">
+                <span className="r">{rates[i]}</span>
+                <span className="a">›</span>
+              </div>
+            )}
+            <button className={'mc-ev2-node mc-ev2-node-' + n.key} onClick={toDetail} title={`${n.label} · 点击进入明细表`}>
+              <span className="v">{(n.count ?? 0).toLocaleString?.() ?? n.count}</span>
+              <span className="l">{n.label}</span>
+            </button>
+          </React.Fragment>
+        ))}
+      </div>
+    );
+  };
 
   return (
     <div className="mc-card mc-events">
       <div className="mc-card-head">
         <div>
           <h3>🎫 活动获客 <span className="mc-info" title="仅统计「线下活动」来源，按市场活动名称拆分">ⓘ</span></h3>
-          <p className="mc-sub">线下活动维度总览 · 点击任一活动进入该活动数据原表（带筛选与搜索）</p>
+          <p className="mc-sub">线下活动维度总览 · 点击漏斗任一节点进入该活动明细表</p>
         </div>
         <div className="mc-head-actions">
           <span className="mc-ev-foot" style={{ padding: 0 }}>共 <b>{events.length}</b> 场活动 / <b>{data.total}</b> 条线索</span>
         </div>
       </div>
-      <div className="mc-ev-list">
-        {events.map(e => {
-          const isSpot = index_of_spot(e, events);
-          return (
-            <div key={e.campaign} className="mc-ev-block">
-            <div className="mc-ev-row" style={{ '--ev-accent': e.accent }}
-              onClick={() => nav('/marketing-campaign/events/' + encodeURIComponent(e.campaign))}>
-              <div className="mc-ev-id">
-                <span className="mc-ev-dot" />
-                <div style={{ minWidth: 0 }}>
-                  <div className="nm">{e.campaign}</div>
-                  <div className="sub">
-                    <span className="mc-ev-src">📍 {e.sourceLabel || '线下活动'}</span>
-                    {e.tag && <span className="mc-ev-badge">{e.tag}</span>}
-                    <span>🗓 {e.monthSpan}</span>
-                  </div>
-                </div>
-              </div>
-              <div className={'mc-ev-cnt' + (isSpot ? ' is-alert' : '')}>
-                <b>{e.count}</b>
-                <span>条活动留资{isSpot ? ' · 最新' : ''}</span>
-              </div>
-              <div className="mc-ev-segs">
-                {e.products.slice(0, 3).map((p, i) => (
-                  <div key={p.value} className="mc-ev-seg">
-                    <span className="lb">{p.value}</span>
-                    <span className="tk"><i style={{ width: `${Math.max(6, (p.count / e.count) * 100)}%`, background: prodColor(p.value, i) }} /></span>
-                    <span className="nm">{p.count}</span>
-                  </div>
-                ))}
-                {!e.products.length && e.industryTop.slice(0,3).map((t,i) => (
-                  <div key={'t'+t.value} className="mc-ev-seg">
-                    <span className="lb">{t.value}</span>
-                    <span className="tk"><i style={{ width: `${Math.max(6,(t.count/e.count)*100)}%`, background: prodColor(t.value, i) }} /></span>
-                    <span className="nm">{t.count}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="mc-ev-tags">
-                {e.industryTop.slice(0, 3).map(i => <span key={i.value} className="mc-ev-pill">{i.value} {i.count}</span>)}
-              </div>
-              <div className="mc-ev-arrow">›</div>
+      <div className="mc-ev2-list">
+        {events.map(e => (
+          <div key={e.campaign} className="mc-ev2-block" style={{ '--ev-accent': e.accent }}>
+            <div className="mc-ev2-head">
+              <span className="mc-ev2-name">{e.campaign}</span>
+              {e.tag && <span className="mc-ev2-badge">{e.tag}</span>}
+              <span className="mc-ev2-date">🗓 {e.monthSpan}</span>
+              <span className="mc-ev2-count">共 <b>{e.count}</b> 条线索</span>
             </div>
-            {matchFunnel(funnels, e.campaign) && (
-              <div className="mc-ev-funnel-wrap" onClick={ev => ev.stopPropagation()}>
-                <FunnelStrip f={matchFunnel(funnels, e.campaign)} />
-              </div>
-            )}
-            </div>
-          );
-        })}
+            <HoverFunnel e={e} />
+          </div>
+        ))}
       </div>
     </div>
   );

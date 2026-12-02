@@ -26,7 +26,7 @@ import MarketingHome from './pages/MarketingHome.jsx';
 import MarketingRegDashboard from './pages/MarketingRegDashboard.jsx';
 import EventReview from './pages/EventReview.jsx';
 import { ContentMarketingDetail } from './pages/ContentMarketing.jsx';
-import { ContentGainHome, ContentTierDetail } from './pages/ContentGain.jsx';
+import { ContentGainHome, ContentTierDetail, ContentLeadDrill } from './pages/ContentGain.jsx';
 
 
 // ===== 登录守卫（2026-11-17）：未登录一律跳到 /login =====
@@ -71,8 +71,11 @@ function ContentDetailRoute() {
 }
 
 function ContentTierRoute() {
-  const tier = window.location.pathname.split('/marketing-content/')[1] || 'wecom';
-  return <ContentTierDetail tier={tier} key={tier} />;
+  const loc = useLocation();
+  const seg = loc.pathname.split('/marketing-content/')[1] || 'wecom';
+  const [tier, sub] = seg.split('/');
+  if (sub === 'lead') return <ContentLeadDrill tier={tier} key={loc.search + seg} />;
+  return <ContentTierDetail tier={tier || 'wecom'} key={tier} />;
 }
 
 export default function App() {
