@@ -1210,13 +1210,14 @@ tr:hover td{background:rgba(255,255,255,.02)}
 .mc-pin{display:inline-block;margin-right:6px;padding:1px 6px;border-radius:6px;background:rgba(245,158,11,.18);color:#fbbf24;border:1px solid rgba(245,158,11,.45);font-size:10.5px;font-weight:600;vertical-align:1px}
 
 /* ===== 营销大会复盘：整页报告嵌入（2026-12-01） ===== */
-.evr-full{position:fixed;top:0;right:0;bottom:0;left:var(--sidebar-w,240px);background:var(--bg);z-index:60;overflow:hidden;display:flex;padding:24px 24px 0 24px;box-sizing:border-box}
-.evr-frame{display:block;flex:1;width:100%;height:100%;border:1px solid var(--border);border-bottom:0;border-radius:var(--radius-lg) var(--radius-lg) 0 0;background:#f4f4f4;box-shadow:0 -6px 28px rgba(0,0,0,.28)}
+/* 2026-12-02 永春要求：去掉左右黑色边距，报告全宽铺满内容区，仅保留底部圆角与阴影 */
+.evr-full{position:fixed;top:0;right:0;bottom:0;left:var(--sidebar-w,240px);background:var(--bg);z-index:60;overflow:hidden;display:flex;padding:0;box-sizing:border-box}
+.evr-frame{display:block;flex:1;width:100%;height:100%;border:0;border-radius:0;background:#f4f4f4;box-shadow:0 -6px 28px rgba(0,0,0,.28)}
 .evr-dock{position:fixed;right:22px;bottom:22px;z-index:120;display:flex;align-items:center;gap:10px;font-family:Inter,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
 .evr-back{display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:999px;font-size:12.5px;font-weight:600;text-decoration:none;color:#cbd5e1;background:rgba(15,39,64,.82);border:1px solid #2c4d6e;backdrop-filter:blur(8px)}
 .evr-back:hover{background:#154066;border-color:#3f6f9c;color:#fff}
 @media (max-width:900px){
-  .evr-full{left:0;padding:12px 12px 0}
+  .evr-full{left:0;padding:0}
   .evr-dock{right:12px;bottom:14px;gap:8px}
   .evr-back{display:none}
 }
