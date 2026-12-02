@@ -27,9 +27,12 @@ export default function Sidebar() {
   const location = useLocation();
   // 一级分组：市场营销获客 展开/收起
   const [openMkt, setOpenMkt] = useState(false);
-  // 落在获客相关路由上时自动展开，方便定位
+  // 仅「市场营销获客」自身路由自动展开；营销大会复盘等独立板块不触发
   useEffect(() => {
-    if (/^\/(marketing|marketing-campaign|marketing-content)/.test(location.pathname)) setOpenMkt(true);
+    const p = location.pathname;
+    const inMkt = p === '/marketing' || p === '/marketing-campaign' || p.startsWith('/marketing-content')
+      || (p.startsWith('/marketing-campaign/') && !p.startsWith('/marketing-campaign/event-review'));
+    if (inMkt) setOpenMkt(true);
   }, [location.pathname]);
 
   return (
