@@ -30,17 +30,33 @@ function parseCsv(text) {
   return rows;
 }
 
-let rows = [], head = [];
+let recs = [];
 for (const fp of files) {
   try {
     const rt = readFileSync(fp, 'utf8').replace(/^\uFEFF/, '');
     const rr = parseCsv(rt);
     const hd = rr.shift();
-    if (!head.length) head = hd;
-    rows = rows.concat(rr);
+    const get = (row, n) => { const i = hd.indexOf(n); return i >= 0 && i < row.length ? row[i] : ''; };
+    for (const row of rr) {
+      recs.push({
+        company_name: get(row, 'company_name'),
+        contact_name: get(row, 'contact_name'),
+        phone: get(row, 'phone'),
+        source_channel: get(row, 'source_channel'),
+        status: get(row, 'status'),
+        product: get(row, 'product'),
+        team: get(row, 'team'),
+        assigned_to: get(row, 'assigned_to'),
+        inbound_date: get(row, 'inbound_date'),
+        transfer_date: get(row, 'transfer_date'),
+        requirement: get(row, 'follow_note'),
+      });
+    }
   } catch (e) { console.log('跳过 ' + fp + ': ' + e.message); }
 }
-const idx = (n) => head.indexOf(n);
+// 清理上一轮列错位写坏的行（inbound_date 被写成 new）
+const bad = db.prepare("DELETE FROM leads WHERE inbound_date = 'new'").run();
+if (bad.changes) console.log('清理错位行:', bad.changes);
 const ins = db.prepare(`
   INSERT INTO leads (company_name, contact_name, phone, source_channel, status, product,
                      team, assigned_to, inbound_date, transfer_date, requirement, created_by)
@@ -53,9 +69,9 @@ const existsByName = db.prepare("SELECT 1 FROM leads WHERE contact_name = ? AND 
 let added = 0, skipped = 0;
 const tx = db.transaction((list) => {
   for (const r of list) {
-    const phone = (r[idx('phone')] || '').trim();
-    const nm = (r[idx('contact_name')] || '').trim();
-    const day = (r[idx('inbound_date')] || '').slice(0, 10);
+    const phone = (r.phone || '').trim();
+    const nm = (r.contact_name || '').trim();
+    const day = (r.inbound_date || '').slice(0, 10);
     if (phone) {
       if (exists.get(phone)) { skipped++; continue; }
     } else {
@@ -63,22 +79,22 @@ const tx = db.transaction((list) => {
       if (existsByName.get(nm, day)) { skipped++; continue; }
     }
     ins.run({
-      company_name: r[idx('company_name')] || '未识别',
-      contact_name: r[idx('contact_name')] || '未留名',
+      company_name: r.company_name || '未识别',
+      contact_name: r.contact_name || '未留名',
       phone,
-      source_channel: r[idx('source_channel')] || '',
-      status: r[idx('status')] || 'new',
-      product: r[idx('product')] || '',
-      team: r[idx('team')] || '',
-      assigned_to: r[idx('assigned_to')] || '',
-      inbound_date: r[idx('inbound_date')] || '',
-      transfer_date: r[idx('transfer_date')] || '',
-      requirement: r[idx('follow_note')] || '',
+      source_channel: r.source_channel || '',
+      status: r.status || 'new',
+      product: r.product || '',
+      team: r.team || '',
+      assigned_to: r.assigned_to || '',
+      inbound_date: r.inbound_date || '',
+      transfer_date: r.transfer_date || '',
+      requirement: r.requirement || '',
     });
     added++;
   }
 });
-tx(rows);
+tx(recs);
 
 console.log(`补录完成：新增 ${added} 条，跳过 ${skipped} 条（已存在或无手机号）`);
 const total = db.prepare('SELECT COUNT(*) c FROM leads').get().c;
