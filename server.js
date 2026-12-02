@@ -95,7 +95,7 @@ const AUTH_PASS_HASH = process.env.MKT_AUTH_PASS_HASH || '';
 const SESSION_SECRET = process.env.MKT_SESSION_SECRET || '';
 const COOKIE_SECURE = process.env.MKT_COOKIE_SECURE === '1';
 const SESSION_TTL_MS = 7 * 24 * 3600 * 1000; // 7 天
-const SESSIONS = new Map(); // sid -> { created, last }
+const REVOKED = new Set(); // 主动登出的 sid（软撤销，进程内即可）
 
 function scryptHash(password, saltHex) {
   const salt = Buffer.from(saltHex, 'hex');
@@ -109,18 +109,6 @@ function verifyPassword(password) {
   const a = Buffer.from(calc, 'hex'), b = Buffer.from(hashHex, 'hex');
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
-function signSid(sid) {
-  const mac = crypto.createHmac('sha256', SESSION_SECRET || 'dev-insecure').update(sid).digest('hex');
-  return sid + '.' + mac;
-}
-function unsignSid(signed) {
-  if (!signed || signed.indexOf('.') < 0) return null;
-  const i = signed.lastIndexOf('.');
-  const sid = signed.slice(0, i), mac = signed.slice(i + 1);
-  const expect = crypto.createHmac('sha256', SESSION_SECRET || 'dev-insecure').update(sid).digest('hex');
-  if (mac.length !== expect.length || !crypto.timingSafeEqual(Buffer.from(mac), Buffer.from(expect))) return null;
-  return sid;
-}
 function parseCookies(req) {
   const out = {};
   const raw = req.headers['cookie'] || '';
@@ -130,19 +118,30 @@ function parseCookies(req) {
   });
   return out;
 }
+// 无状态会话：Cookie 里带 sid 与签名时间戳，重启/多进程都不掉登录
+// 格式 mkt_sid = <sidHex>.<tsBase36>.<mac>；SESSIONS 仅做主动登出后的软撤销
+function signSid(sid, ts) {
+  const mac = crypto.createHmac('sha256', SESSION_SECRET || 'dev-insecure').update(sid + '.' + ts).digest('hex');
+  return sid + '.' + ts + '.' + mac;
+}
 function getSession(req) {
-  const signed = parseCookies(req).mkt_sid;
-  const sid = unsignSid(signed);
-  if (!sid) return null;
-  const s = SESSIONS.get(sid);
-  if (!s) return null;
-  if (Date.now() - s.created > SESSION_TTL_MS) { SESSIONS.delete(sid); return null; }
-  s.last = Date.now();
-  return { sid, ...s };
+  const raw = parseCookies(req).mkt_sid;
+  if (!raw) return null;
+  const parts = raw.split('.');
+  if (parts.length !== 3) return null;
+  const [sid, tsB36, mac] = parts;
+  const ts = parseInt(tsB36, 36);
+  if (!sid || !Number.isFinite(ts)) return null;
+  const expect = crypto.createHmac('sha256', SESSION_SECRET || 'dev-insecure').update(sid + '.' + tsB36).digest('hex');
+  if (mac.length !== expect.length || !crypto.timingSafeEqual(Buffer.from(mac), Buffer.from(expect))) return null;
+  if (Date.now() - ts > SESSION_TTL_MS) return null;
+  if (REVOKED.has(sid)) return null;
+  return { sid, created: ts, last: Date.now() };
 }
 function setSessionCookie(res, sid) {
+  const tsB36 = Date.now().toString(36);
   const parts = [
-    'mkt_sid=' + encodeURIComponent(signSid(sid)),
+    'mkt_sid=' + encodeURIComponent(signSid(sid, tsB36)),
     'Path=/', 'HttpOnly', 'SameSite=Lax', 'Max-Age=' + Math.floor(SESSION_TTL_MS / 1000),
   ];
   if (COOKIE_SECURE) parts.push('Secure');
@@ -225,15 +224,14 @@ app.post('/api/login', (req, res) => {
     return res.status(401).json({ error: '口令错误' });
   }
   const sid = crypto.randomBytes(32).toString('hex');
-  SESSIONS.set(sid, { created: Date.now(), last: Date.now() });
   setSessionCookie(res, sid);
-  console.log('[auth] 登录成功 ip=' + ip + ' 活跃会话数=' + SESSIONS.size);
+  console.log('[auth] 登录成功 ip=' + ip);
   res.json({ ok: true });
 });
 
 app.post('/api/logout', (req, res) => {
   const sess = getSession(req);
-  if (sess) SESSIONS.delete(sess.sid);
+  if (sess) { REVOKED.add(sess.sid); if (REVOKED.size > 5000) REVOKED.clear(); }
   clearSessionCookie(res);
   res.json({ ok: true });
 });
