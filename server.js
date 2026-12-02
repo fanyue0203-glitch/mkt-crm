@@ -1669,8 +1669,9 @@ app.get('/api/sdr/dashboard', (req, res) => {
   const productsFinal = {};
   let prodOther = 0;
   sortedProd.forEach(([k,v], i) => {
-    if (i < 10) productsFinal[k] = v;
-    else prodOther += v;
+    if (i < 10) { productsFinal[k] = v; return; }
+    prodOther += v;
+    (productRaws['其他'] = productRaws['其他'] || []).push(...(productRaws[k] || [k]));
   });
   if (prodOther > 0) productsFinal['其他'] = (productsFinal['其他']||0) + prodOther;
 
