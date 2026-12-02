@@ -1320,13 +1320,19 @@ app.get('/api/leads/detail', (req, res) => {
   if (month) { where.push("substr(inbound_date,1,7) = ?"); args.push(month); }
   if (is_valid === '1' || is_valid === '0') { where.push('is_valid = ?'); args.push(Number(is_valid)); }
   if (year) { where.push("substr(inbound_date,1,4) = ?"); args.push(String(year)); }
+  const dedupe = req.query.dedupe === 'phone';
+  const baseWhere = where.length ? 'WHERE ' + where.join(' AND ') : '';
+  const distinctClause = dedupe
+    ? `id IN (SELECT MIN(id) FROM leads ${baseWhere} GROUP BY COALESCE(NULLIF(TRIM(phone),''), 'id:'||id))`
+    : null;
+  const finalWhere = dedupe ? `WHERE ${distinctClause}` : baseWhere;
   const sql = `SELECT id, company_name, company_short_name, contact_name, contact_title, phone,
                       source_channel, source_detail, product, industry, team, assigned_to,
                       status, is_claimed, is_valid, inbound_date, transfer_date, deal_amount
-               FROM leads ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+               FROM leads ${finalWhere}
                ORDER BY COALESCE(NULLIF(transfer_date,''), inbound_date) DESC, id DESC
                LIMIT ?`;
-  const countSql = `SELECT COUNT(*) as c FROM leads ${where.length ? 'WHERE ' + where.join(' AND ') : ''}`;
+  const countSql = `SELECT COUNT(*) as c FROM leads ${finalWhere}`;
   let total = 0;
   try { total = db.prepare(countSql).get(...args).c; } catch (e) { total = -1; }
   args.push(Math.min(Number(limit) || 500, 5000));
@@ -1550,8 +1556,9 @@ app.get('/api/sdr/dashboard', (req, res) => {
       SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) as valid
     FROM leads WHERE COALESCE(inbound_date,'') <> '' AND inbound_date >= '2026-01-01'
     GROUP BY month ORDER BY month`).all();
-  const trM = db.prepare(`SELECT substr(transfer_date,1,7) as month, COUNT(*) as cnt FROM leads
-    WHERE status='transferred' AND COALESCE(transfer_date,'') <> '' AND transfer_date >= '2026-01-01'
+  const trM = db.prepare(`SELECT substr(transfer_date,1,7) as month,
+      COUNT(DISTINCT COALESCE(NULLIF(TRIM(phone),''), 'id:'||id)) as cnt
+    FROM leads WHERE status='transferred' AND COALESCE(transfer_date,'') <> '' AND transfer_date >= '2026-01-01'
     GROUP BY month ORDER BY month`).all();
   const clM = db.prepare(`SELECT substr(transfer_date,1,7) as month, COUNT(*) as cnt FROM leads
     WHERE is_claimed=1 AND COALESCE(transfer_date,'') <> '' AND transfer_date >= '2026-01-01'
