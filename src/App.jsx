@@ -25,6 +25,7 @@ import MarketingCampaign, { MarketingLeads, MarketingLeadDetail, MarketingInsigh
 import MarketingRegDashboard from './pages/MarketingRegDashboard.jsx';
 import EventReview from './pages/EventReview.jsx';
 import { ContentMarketingDetail } from './pages/ContentMarketing.jsx';
+import ContentGain from './pages/ContentGain.jsx';
 
 
 // ===== 登录守卫（2026-11-17）：未登录一律跳到 /login =====
