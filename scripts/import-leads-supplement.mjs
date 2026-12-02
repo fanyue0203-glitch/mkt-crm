@@ -9,7 +9,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const dbPath = process.env.DB_PATH || '/opt/mkt-crm/data/mkt-crm.db';
 const db = new Database(dbPath);
 
-const files = ['leads_2026_supplement.csv', 'leads_weiban_supplement.csv']
+const files = ['leads_2026_supplement.csv', 'leads_weiban_supplement.csv', 'leads_master_gap.csv']
   .map(f => join(__dirname, '..', 'seeds', f));
 
 function parseCsv(text) {
