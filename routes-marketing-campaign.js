@@ -1119,6 +1119,67 @@ app.post('/api/marketing-campaign/reg-snapshot', (req, res) => {
 // ============================================================
 // 11. 活动转化漏斗总览（event_funnel_overview：每场活动一行）
 // ============================================================
+// 11.0 活动漏斗口径表：建表 + 幂等种子（线上库无此表时自愈）
+function seedEventFunnel() {
+  db.exec(`CREATE TABLE IF NOT EXISTS event_funnel_overview(
+    event_key TEXT PRIMARY KEY, event_name TEXT NOT NULL, event_date TEXT, event_place TEXT,
+    signup_count INTEGER DEFAULT 0, signup_label TEXT, signup_note TEXT,
+    arrive_count INTEGER DEFAULT 0, arrive_label TEXT, arrive_note TEXT,
+    lead_count INTEGER DEFAULT 0, lead_label TEXT, lead_note TEXT,
+    opp_count INTEGER DEFAULT 0, opp_label TEXT, opp_note TEXT,
+    extra_json TEXT, report_file TEXT, report_name TEXT, remark TEXT,
+    sort_order INTEGER DEFAULT 0, updated_at TEXT)`);
+
+  const aiExtra = JSON.stringify({
+    arrive_rate: '41.7%', lead_rate: '11.1%', opp_rate: '13.5%',
+    lead_split: '52 = 7 优先推进 / 21 待确认咨询 / 24 仅留联系方式',
+    cards: [
+      { k: '活动行报名', v: '1,128', u: '人' }, { k: '整场线下到场', v: '470', u: '人' },
+      { k: '展位线索', v: '52', u: '条' }, { k: '现场问卷回收', v: '97', u: '份' },
+      { k: '总曝光量（综合口径）', v: '707.42', u: '万次+' }, { k: '自有渠道预热', v: '65', u: '轮' },
+      { k: '线上累计观看', v: '273.5', u: '万' }, { k: '到场/报名', v: '41.7%', u: '' },
+    ],
+    notes: '数据截至11月27日（会后两天内汇总）；综合曝光含估算及潜在覆盖、未去重。需求记录按12月1日表更新。97份为会后满意度问卷（满意率93.8%），不计入展位线索。录音卡下单3台、营销科学加油站问卷51份单独列示。',
+  }, null, 0);
+
+  const gzExtra = JSON.stringify({
+    arrive_rate: '56.4%', lead_rate: '32.9%', opp_rate: '8.3%',
+    lead_split: '线索级·仅咨询 10 条 / 商机级·有明确需求 1 条 / 预估 PPL 池 45 万',
+    cards: [
+      { k: '总报名', v: '259', u: '人' }, { k: '线下参会嘉宾', v: '146', u: '人' },
+      { k: '注册报名到场率', v: '56.4', u: '%' }, { k: '整体入座率', v: '115.9', u: '%' },
+      { k: '综合留资', v: '48', u: '个' }, { k: '线索级·仅咨询', v: '10', u: '条' },
+      { k: '商机级·有明确需求', v: '1', u: '条' }, { k: '预估 PPL 池', v: '45', u: '万' },
+    ],
+    notes: '第七届媒介力学论坛·广州场（2026.09.03）。VIP 19 人（Speaker 除外）入座率 100%；赞助 3 家 11 件 8,068。综合留资 48 = 报告留资 35 + 现场线索 13。',
+    focus: [
+      { cust: '嘉顿', ind: '食品饮料', need: 'DOMO + 微伴', ppl: '10 万', tag: '商机' },
+      { cust: '莲藕健康', ind: '医药', need: 'GEO 优化', ppl: '20 万', tag: '高潜' },
+      { cust: '维他奶', ind: '饮料快消', need: 'AIGC', ppl: '10 万', tag: '高潜' },
+      { cust: '宝洁', ind: '快消', need: '4 条线索（CBP/AIGC/GEO/Social）', ppl: '—', tag: '战略' },
+    ],
+  }, null, 0);
+
+  const rows = [
+    ['ai_marketing_2026', '2026 AI·营销大会', '2026-11-25', '上海', 1128, '有效报名', '活动行报名人数',
+      470, '到场', '整场线下到场；活动行签到 351 + 现场报名 29 + VIP(含Speaker) 79 + 媒体 11',
+      52, '展位线索', '展位收集 52 条（含新增海外 2 条）', 7, '优先推进机会', '原表标记，待逐条确认',
+      aiExtra, 'ai-marketing-2026.html', '2026AI营销大会复盘.html', null, 1],
+    ['media_forum_gz_2026', '2026媒介力学论坛·广州场', '2026-09-03', '广州', 259, '总报名', '活动行报名 259 人',
+      146, '线下参会', '线下参会嘉宾 146 人；注册报名到场率 56.4%',
+      48, '综合留资', '35 报告留资 + 13 现场线索', 4, '重点关注线索', '复盘报告重点商机/线索表',
+      gzExtra, 'media-forum-gz-2026.html', '媒介力学广州场项目总结_v3.1.html', null, 2],
+  ];
+  const st = db.prepare(`INSERT INTO event_funnel_overview
+    (event_key,event_name,event_date,event_place,signup_count,signup_label,signup_note,
+     arrive_count,arrive_label,arrive_note,lead_count,lead_label,lead_note,
+     opp_count,opp_label,opp_note,extra_json,report_file,report_name,remark,sort_order,updated_at)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,datetime('now'))
+    ON CONFLICT(event_key) DO NOTHING`);
+  for (const r of rows) st.run(...r);
+}
+seedEventFunnel();
+
 app.get('/api/event-funnel/list', (req, res) => {
   try {
     const rows = db.prepare('SELECT * FROM event_funnel_overview ORDER BY sort_order ASC, event_date DESC').all()
