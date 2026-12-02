@@ -371,8 +371,14 @@ function TagZone() {
   );
 }
 
-// ===== 内容获客主页 =====
-export default function ContentGain() {
+// ===== 内容获客主页：只留漏斗 + 三张入口卡，明细全部下沉到三级页 =====
+const TIER_META = [
+  { tier: 'wecom', icon: '🧩', title: '企微新增好友', sub: '全年新增 · 漏斗①', color: '#3b82f6' },
+  { tier: 'retained', icon: '📄', title: '内容营销留资', sub: '领取内容资料 · 漏斗②', color: '#10b981' },
+  { tier: 'transferred', icon: '📋', title: '转出销售跟进', sub: '已分配销售 · 漏斗③', color: '#f59e0b' },
+];
+
+export function ContentGainHome() {
   const nav = useNavigate();
   const [funnel, setFunnel] = useState(null);
   const [err, setErr] = useState(null);
@@ -382,32 +388,36 @@ export default function ContentGain() {
 
   if (err) return <Err error={err} />;
 
+  const val = t => t === 'wecom' ? funnel?.wecom : t === 'retained' ? funnel?.retained : funnel?.transferred;
+  const sub = t => t === 'wecom' ? '全年新增 · 100%'
+    : t === 'retained' ? `领取内容资料 · ${funnel?.rates?.retainedRate ?? '—'}%`
+    : `已分配销售 · ${funnel?.rates?.transferRate ?? '—'}%`;
+
   return (
     <div className="mc-wrap mc-v2">
       <div className="mc-layout">
         <main className="mc-main">
-          {/* 漏斗 */}
           <div className="mc-card cm-section">
             <div className="mc-card-head">
               <div>
                 <h3>📰 内容获客 · 转化漏斗 <span className="mc-info" title="企微新增 → 内容留资 → 转出销售">ⓘ</span></h3>
-                <p className="mc-sub">2026 年内容营销全链路 · 三个节点独立计数不做加总 · 点击任一节点跳到对应明细表</p>
+                <p className="mc-sub">2026 年内容营销全链路 · 三个节点独立计数不做加总 · 点卡片进入该类明细与标签分析</p>
               </div>
             </div>
             <div className="cm-funnel">
-              <div className="cm-funnel-item" onClick={() => document.getElementById('tier-wecom')?.scrollIntoView({ behavior: 'smooth' })} style={{ cursor: 'pointer' }}>
+              <div className="cm-funnel-item" onClick={() => nav('/marketing-content/wecom')}>
                 <div className="cm-f-lb">企微新增好友</div>
                 <div className="cm-f-v">{funnel?.wecom ?? '—'}</div>
                 <div className="cm-f-sub">全年新增 · 100%</div>
               </div>
               <div className="cm-funnel-arrow">→</div>
-              <div className="cm-funnel-item" onClick={() => document.getElementById('tier-retained')?.scrollIntoView({ behavior: 'smooth' })} style={{ cursor: 'pointer' }}>
+              <div className="cm-funnel-item" onClick={() => nav('/marketing-content/retained')}>
                 <div className="cm-f-lb">内容营销留资</div>
                 <div className="cm-f-v">{funnel?.retained ?? '—'}</div>
                 <div className="cm-f-sub">领取内容资料 · {funnel?.rates?.retainedRate ?? '—'}%</div>
               </div>
               <div className="cm-funnel-arrow">→</div>
-              <div className="cm-funnel-item" onClick={() => document.getElementById('tier-transferred')?.scrollIntoView({ behavior: 'smooth' })} style={{ cursor: 'pointer' }}>
+              <div className="cm-funnel-item" onClick={() => nav('/marketing-content/transferred')}>
                 <div className="cm-f-lb">转出销售跟进</div>
                 <div className="cm-f-v">{funnel?.transferred ?? '—'}</div>
                 <div className="cm-f-sub">已分配销售 · {funnel?.rates?.transferRate ?? '—'}%</div>
@@ -415,11 +425,40 @@ export default function ContentGain() {
             </div>
           </div>
 
-          {/* 漏斗三节点对应明细表：点击上方节点或直接浏览 */}
-          <TierTable tier="wecom" id="tier-wecom" title="🧩 企微新增好友明细" hint="漏斗①节点" />
-          <TierTable tier="retained" id="tier-retained" title="📄 内容留资明细" hint="漏斗②节点" />
-          <TierTable tier="transferred" id="tier-transferred" title="📋 转出线索明细表" hint="漏斗③节点 · A-D 模块分析基于此表" />
+          <div className="cm-entry-grid">
+            {TIER_META.map(m => (
+              <div key={m.tier} className="cm-entry-card" style={{ '--ce-color': m.color }}
+                onClick={() => nav('/marketing-content/' + m.tier)}>
+                <div className="cm-entry-icon">{m.icon}</div>
+                <div className="cm-entry-main">
+                  <div className="cm-entry-title">{m.title}</div>
+                  <div className="cm-entry-sub">{m.sub}</div>
+                </div>
+                <div className="cm-entry-num">{val(m.tier) ?? '—'}</div>
+                <div className="cm-entry-arrow">›</div>
+              </div>
+            ))}
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
 
+// ===== 三级页 · 单类明细（列表明细 + 标签分析）=====
+export function ContentTierDetail({ tier }) {
+  const nav = useNavigate();
+  const meta = TIER_META.find(m => m.tier === tier) || TIER_META[0];
+  useEffect(() => { setHeader('📰 内容获客 · ' + meta.title, null); }, [tier]);
+  return (
+    <div className="mc-wrap mc-v2">
+      <div className="mc-layout">
+        <main className="mc-main">
+          <div className="mc-back-row">
+            <button className="mc-btn mc-btn-ghost mc-btn-xs" onClick={() => nav('/marketing-content')}>← 返回内容获客</button>
+            <span className="mc-back-cur">{meta.icon} {meta.title}</span>
+          </div>
+          <TierTable tier={tier} id={'tier-' + tier} title={meta.icon + ' ' + meta.title + '明细'} hint={meta.sub} />
           <ModuleA />
           <ModuleB />
           <ModuleC />
