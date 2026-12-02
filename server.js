@@ -1579,6 +1579,25 @@ app.get('/api/sdr/dashboard', (req, res) => {
 
   const mAll = db.prepare(`SELECT ${month} as m, COUNT(*) as c, SUM(CASE WHEN is_valid=1 THEN 1 ELSE 0 END) as v
     FROM leads WHERE inbound_date >= '2026-01-01' AND COALESCE(inbound_date,'')<>'' GROUP BY m`).all();
+  // 与进线同口径的有效数：400 按号码去重、微伴按昵称去重、CRM 净增逐条
+  const v400 = db.prepare(`SELECT ${month} as m, COUNT(DISTINCT CASE WHEN LENGTH(REPLACE(COALESCE(phone,''),' ','')) >= 8
+        THEN SUBSTR(REPLACE(COALESCE(phone,''),' ',''), -8) ELSE 'id:'||id END) as c
+    FROM leads WHERE source_channel='400电话' AND is_valid=1 AND inbound_date >= '2026-01-01' AND COALESCE(inbound_date,'')<>''
+    GROUP BY m`).all();
+  const vWb = db.prepare(`SELECT ${month} as m, COUNT(DISTINCT TRIM(COALESCE(contact_name,''))) as c
+    FROM leads WHERE ${isWb} AND is_valid=1 AND inbound_date >= '2026-01-01' AND COALESCE(inbound_date,'')<>''
+    GROUP BY m`).all();
+  const vCrm = db.prepare(`SELECT ${month} as m, COUNT(*) as c
+    FROM leads l WHERE l.source_channel <> '400电话' AND NOT (${isWb.replace(/source_detail|requirement/g, m => 'l.' + m)})
+      AND l.is_valid=1 AND l.inbound_date >= '2026-01-01' AND COALESCE(l.inbound_date,'')<>''
+      AND NOT EXISTS (
+        SELECT 1 FROM leads w
+         WHERE (w.source_detail LIKE '微伴%' OR w.requirement LIKE '微伴补录%' OR w.source_channel='400电话')
+           AND substr(w.inbound_date,1,7) = substr(l.inbound_date,1,7)
+           AND ( (LENGTH(REPLACE(COALESCE(w.phone,''),' ','')) >= 8 AND SUBSTR(REPLACE(COALESCE(w.phone,''),' ',''),-8) = SUBSTR(REPLACE(COALESCE(l.phone,''),' ',''),-8) AND LENGTH(REPLACE(COALESCE(l.phone,''),' ','')) >= 8)
+                 OR (TRIM(w.contact_name) <> '' AND TRIM(w.contact_name) = TRIM(l.contact_name)) )
+      )
+    GROUP BY m`).all();
   const mTr = db.prepare(`SELECT m, COUNT(*) as c FROM (
       SELECT CASE WHEN LENGTH(REPLACE(REPLACE(REPLACE(COALESCE(phone,''),' ',''),'+',''),'-','')) >= 8
                   THEN SUBSTR(REPLACE(REPLACE(REPLACE(COALESCE(phone,''),' ',''),'+',''),'-',''), -8)
@@ -1593,6 +1612,9 @@ app.get('/api/sdr/dashboard', (req, res) => {
   const dAll = {}; mAll.forEach(r => { dAll[r.m] = r.c; });
   const dValid = {}; mAll.forEach(r => { dValid[r.m] = r.v || 0; });
   const dTr = {}; mTr.forEach(r => { dTr[r.m] = r.c; });
+  const dv400 = {}; v400.forEach(r => { dv400[r.m] = r.c; });
+  const dvWb = {}; vWb.forEach(r => { dvWb[r.m] = r.c; });
+  const dvCrm = {}; vCrm.forEach(r => { dvCrm[r.m] = r.c; });
 
   const monthSet = new Set([...Object.keys(d400), ...Object.keys(dWb), ...Object.keys(dCrm), ...Object.keys(dTr)]);
   const monthly = [...monthSet].sort().map(m => {
@@ -1601,7 +1623,7 @@ app.get('/api/sdr/dashboard', (req, res) => {
       label: m,
       month: parseInt(m.split('-')[1]) + '月',
       进线: total,
-      有效: dValid[m] || 0,
+      有效: (dv400[m] || 0) + (dvWb[m] || 0) + (dvCrm[m] || 0),
       明细行数: dAll[m] || 0,
       转出: dTr[m] || 0,
       转出率: total > 0 ? +((dTr[m] || 0) / total * 100).toFixed(1) : 0,
