@@ -1,6 +1,7 @@
 stages:
   - build
   - deploy
+  - data
 
 default:
   tags:
@@ -162,3 +163,30 @@ import_ceo_stage:
       node scripts/import-ceo-stage.mjs --apply
       echo "===== 4) 校验 ====="
       node -e "const D=require('better-sqlite3');const db=new D('/opt/mkt-crm/data/mkt-crm.db');for(const t of ['ceo_customer_stage','ceo_event_weiban']){console.log(t+':', db.prepare('SELECT COUNT(*) c FROM '+t).get().c)};for(const r of db.prepare('SELECT stage,COUNT(*) c FROM ceo_customer_stage GROUP BY stage').all()){console.log('  '+r.stage+': '+r.c)};db.close();"
+
+# ===== 2026 年线索补录（commit 带 [import-leads] 触发）=====
+import_leads_supplement:
+  stage: data
+  needs: [deploy_production]
+  tags:
+    - crm
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main" && $CI_COMMIT_MESSAGE =~ /\[import-leads\]/'
+  script:
+    - |
+      set -euo pipefail
+      if [[ "${CI_DISPOSABLE_ENVIRONMENT:-}" == true || ! -f /opt/mkt-crm/scripts/import-leads-supplement.mjs ]]; then
+        echo "需在 mkt-crm 生产机 runner 上执行，且 /opt/mkt-crm 已就绪" >&2
+        exit 1
+      fi
+      cd /opt/mkt-crm
+      echo "===== 1) 备份 ====="
+      if [[ "$(id -u)" == 0 ]]; then
+        /bin/bash scripts/deploy-ubuntu.sh backup
+      else
+        sudo -n /bin/bash scripts/deploy-ubuntu.sh backup
+      fi
+      echo "===== 2) 补录 ====="
+      node scripts/import-leads-supplement.mjs
+      echo "===== 3) 校验 ====="
+      node -e "const D=require('better-sqlite3');const db=new D('/opt/mkt-crm/data/mkt-crm.db');console.log('leads:',db.prepare('SELECT COUNT(*) c FROM leads').get().c);for(const r of db.prepare(\"SELECT source_channel,COUNT(*) c FROM leads GROUP BY source_channel ORDER BY c DESC LIMIT 10\").all()){console.log('  '+r.source_channel+': '+r.c)}db.close();"

@@ -1,0 +1,71 @@
+// 2026 年线索补录：把《明略科技SDR周报》模板里 mktcrm 缺失的 1158 条导入 leads 表
+// 幂等：按 phone 判重，已存在则跳过
+import { readFileSync } from 'fs';
+import { join, dirname } from 'path';
+import { fileURLToPath } from 'url';
+import Database from 'better-sqlite3';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const dbPath = process.env.DB_PATH || '/opt/mkt-crm/data/mkt-crm.db';
+const db = new Database(dbPath);
+
+const csvPath = join(__dirname, '..', 'seeds', 'leads_2026_supplement.csv');
+const raw = readFileSync(csvPath, 'utf8').replace(/^\uFEFF/, '');
+
+function parseCsv(text) {
+  const rows = [];
+  let cur = [], field = '', inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQ) {
+      if (ch === '"' && text[i + 1] === '"') { field += '"'; i++; }
+      else if (ch === '"') inQ = false;
+      else field += ch;
+    } else if (ch === '"') inQ = true;
+    else if (ch === ',') { cur.push(field); field = ''; }
+    else if (ch === '\n') { cur.push(field); rows.push(cur); cur = []; field = ''; }
+    else if (ch !== '\r') field += ch;
+  }
+  if (field || cur.length) { cur.push(field); rows.push(cur); }
+  return rows;
+}
+
+const rows = parseCsv(raw);
+const head = rows.shift();
+const idx = (n) => head.indexOf(n);
+const ins = db.prepare(`
+  INSERT INTO leads (company_name, contact_name, phone, source_channel, status, product,
+                     team, assigned_to, inbound_date, transfer_date, requirement, created_by)
+  VALUES (@company_name, @contact_name, @phone, @source_channel, @status, @product,
+          @team, @assigned_to, @inbound_date, @transfer_date, @requirement, '补录-周报模板')
+`);
+const exists = db.prepare('SELECT 1 FROM leads WHERE phone = ? LIMIT 1');
+
+let added = 0, skipped = 0;
+const tx = db.transaction((list) => {
+  for (const r of list) {
+    const phone = (r[idx('phone')] || '').trim();
+    if (!phone) { skipped++; continue; }
+    if (exists.get(phone)) { skipped++; continue; }
+    ins.run({
+      company_name: r[idx('company_name')] || '未识别',
+      contact_name: r[idx('contact_name')] || '未留名',
+      phone,
+      source_channel: r[idx('source_channel')] || '',
+      status: r[idx('status')] || 'new',
+      product: r[idx('product')] || '',
+      team: r[idx('team')] || '',
+      assigned_to: r[idx('assigned_to')] || '',
+      inbound_date: r[idx('inbound_date')] || '',
+      transfer_date: r[idx('transfer_date')] || '',
+      requirement: r[idx('follow_note')] || '',
+    });
+    added++;
+  }
+});
+tx(rows);
+
+console.log(`补录完成：新增 ${added} 条，跳过 ${skipped} 条（已存在或无手机号）`);
+const total = db.prepare('SELECT COUNT(*) c FROM leads').get().c;
+console.log('leads 总行数：', total);
+db.close();
