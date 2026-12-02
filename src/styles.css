@@ -1291,55 +1291,6 @@ tr:hover td{background:rgba(255,255,255,.02)}
 }
 
 /* ===== 内容获客：首页入口卡（明细下沉三级页）===== */
-.cm-entry-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:16px}
-.cm-entry-card{display:flex;align-items:center;gap:14px;padding:18px 20px;border-radius:14px;cursor:pointer;
-  background:linear-gradient(135deg,rgba(30,41,59,.85),rgba(15,23,42,.65));
-  border:1px solid rgba(71,85,105,.7);transition:transform .15s,border-color .15s,box-shadow .15s}
-.cm-entry-card:hover{transform:translateY(-2px);border-color:var(--ce-color,#3b82f6);box-shadow:0 8px 22px rgba(2,6,23,.45),inset 3px 0 0 var(--ce-color,#3b82f6)}
-.cm-entry-icon{font-size:24px;line-height:1}
-.cm-entry-main{flex:1;min-width:0}
-.cm-entry-title{font-size:14px;font-weight:700;color:#e2e8f0}
-.cm-entry-sub{font-size:11.5px;color:#94a3b8;margin-top:3px}
-.cm-entry-num{font-size:26px;font-weight:800;color:var(--ce-color,#60a5fa);font-variant-numeric:tabular-nums}
-.cm-entry-arrow{color:#475569;font-size:20px}
-.mc-back-row{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-.mc-back-cur{font-size:13px;font-weight:600;color:#cbd5e1}
-
-/* 标签占比行：数值列不再被挤扁/重叠 */
-.mc-persona-row b{white-space:nowrap;overflow:visible}
-.mc-persona-col{min-width:0}
-
-/* ===== 内容获客 v2：统一配色 + 新页头/词云/画像/渠道 ===== */
-:root{--cg-blue:#60a5fa;--cg-green:#34d399;--cg-amber:#fbbf24;--cg-violet:#a78bfa;--cg-line:rgba(71,85,105,.55)}
-.cm-hero{border-radius:18px;padding:24px 26px;background:
-  radial-gradient(1200px 200px at 10% -40%,rgba(96,165,250,.20),transparent 70%),
-  linear-gradient(135deg,rgba(30,41,59,.95),rgba(15,23,42,.92));
-  border:1px solid var(--cg-line);box-shadow:0 10px 30px rgba(2,6,23,.35)}
-.cm-hero-head h3{margin:0 0 18px;font-size:16px;font-weight:800;color:#f1f5f9;letter-spacing:.3px}
-.cm-hero-head h3::before{content:'📰';margin-right:8px}
-.cm-hero-flow{display:flex;align-items:stretch;gap:14px;flex-wrap:wrap}
-.cm-hero-node{flex:1;min-width:220px;padding:18px 20px;border-radius:14px;cursor:pointer;
-  background:linear-gradient(160deg,rgba(96,165,250,.10),rgba(52,211,153,.06));
-  border:1px solid rgba(96,165,250,.28);transition:transform .16s,border-color .16s,box-shadow .16s}
-.cm-hero-node:hover{transform:translateY(-2px);border-color:var(--cg-blue);box-shadow:0 8px 22px rgba(2,6,23,.45)}
-.cm-hero-lb{font-size:12.5px;color:#94a3b8;letter-spacing:.4px}
-.cm-hero-v{font-size:36px;font-weight:800;color:#f8fafc;font-variant-numeric:tabular-nums;margin:6px 0 2px;line-height:1.1}
-.cm-hero-sub{font-size:11.5px;color:#64748b}
-.cm-hero-arrow{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;color:#475569;font-size:20px;font-weight:700;min-width:56px}
-.cm-hero-arrow span{font-size:11px;color:var(--cg-green);font-weight:700;letter-spacing:.3px}
-
-.cm-entry-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:16px}
-.cm-entry-card{display:flex;align-items:center;gap:14px;padding:18px 20px;border-radius:14px;cursor:pointer;
-  background:linear-gradient(135deg,rgba(30,41,59,.9),rgba(15,23,42,.7));border:1px solid var(--cg-line);
-  transition:transform .15s,border-color .15s,box-shadow .15s;position:relative;overflow:hidden}
-.cm-entry-card::after{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--ce-color,#60a5fa);opacity:.85}
-.cm-entry-card:hover{transform:translateY(-2px);border-color:var(--ce-color,#60a5fa);box-shadow:0 10px 24px rgba(2,6,23,.45)}
-.cm-entry-icon{font-size:22px;line-height:1}
-.cm-entry-main{flex:1;min-width:0}
-.cm-entry-title{font-size:14px;font-weight:700;color:#e2e8f0}
-.cm-entry-sub{font-size:11.5px;color:#94a3b8;margin-top:3px}
-.cm-entry-num{font-size:26px;font-weight:800;color:var(--ce-color,#60a5fa);font-variant-numeric:tabular-nums}
-.cm-entry-arrow{color:#475569;font-size:20px}
 .mc-back-row{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
 .mc-back-cur{font-size:13px;font-weight:600;color:#cbd5e1}
 
@@ -1423,3 +1374,26 @@ tr:hover td{background:rgba(255,255,255,.02)}
 .mc-ev2-node{cursor:pointer}
 .mc-ev2-flow.mc-ev2-clickable .mc-ev2-node:hover{border-color:var(--ev-accent,#3b82f6);box-shadow:0 8px 20px rgba(2,6,23,.45);transform:translateY(-2px)}
 .mc-ev2-actions{margin-left:auto;display:flex;align-items:center}
+
+/* ===== 活动 banner：发光边框（色值取左侧竖条 --ev-accent）===== */
+.mc-ev2-block{
+  position:relative;
+  box-shadow:0 0 0 1px color-mix(in srgb, var(--ev-accent,#3b82f6) 28%, transparent),
+             0 0 18px -6px color-mix(in srgb, var(--ev-accent,#3b82f6) 55%, transparent);
+  transition:box-shadow .2s,border-color .2s,transform .2s;
+}
+.mc-ev2-block:hover{
+  box-shadow:0 0 0 1px color-mix(in srgb, var(--ev-accent,#3b82f6) 55%, transparent),
+             0 0 26px -4px color-mix(in srgb, var(--ev-accent,#3b82f6) 80%, transparent),
+             0 8px 24px rgba(2,6,23,.5);
+  transform:translateY(-1px);
+}
+/* banner 内部提亮，别灰扑扑 */
+.mc-ev2-block{background:linear-gradient(135deg,
+  color-mix(in srgb, var(--ev-accent,#3b82f6) 10%, rgba(30,41,59,.85)),
+  rgba(15,23,42,.6))}
+.mc-ev2-node{background:rgba(15,23,42,.72);border-color:color-mix(in srgb, var(--ev-accent,#3b82f6) 22%, rgba(71,85,105,.7))}
+.mc-ev2-node .v{text-shadow:0 0 16px color-mix(in srgb, var(--ev-accent,#3b82f6) 45%, transparent)}
+.mc-ev2-name{color:#f1f5f9}
+/* 内容获客卡片间距 */
+.cm-entry-card+.cm-entry-card{margin-left:0}

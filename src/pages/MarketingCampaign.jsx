@@ -250,12 +250,16 @@ function prodColor(name, i) { return EV_PROD_COLORS[name] || ['#3b82f6', '#6366f
 function matchFunnel(funnels, campaignName) {
   if (!funnels || !funnels.length) return null;
   const n = String(campaignName || '');
+  // 1) 精确匹配
+  const exact = funnels.find(f => String(f.eventName || '') === n);
+  if (exact) return exact;
+  // 2) 关键词兜底：只要活动名里出现「媒介力学」就归到广州场，不再强制要求带「广州」
+  if (n.includes('AI·营销大会') || n.includes('AI营销大会')) return funnels.find(f => f.eventKey === 'ai_marketing_2026') || null;
+  if (n.includes('媒介力学')) return funnels.find(f => f.eventKey === 'media_forum_gz_2026') || null;
+  // 3) 宽松包含
   return funnels.find(f => {
     const fn = String(f.eventName || '');
-    if (fn === n) return true;
-    if (n.includes('AI·营销大会') || n.includes('AI营销大会')) return f.eventKey === 'ai_marketing_2026';
-    if (n.includes('媒介力学') && n.includes('广州')) return f.eventKey === 'media_forum_gz_2026';
-    return false;
+    return n && (fn.includes(n) || n.includes(fn.replace(/·.*$/, '')));
   }) || null;
 }
 
