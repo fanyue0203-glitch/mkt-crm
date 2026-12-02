@@ -100,23 +100,23 @@
 
   <!-- KPI Cards -->
   <div class="kpi-row">
-    <div class="kpi-card">
-      <div class="kpi-label">累计进线量</div>
+    <div class="kpi-card" style="cursor:pointer" onclick="drillAll('全部线索',{})">
+      <div class="kpi-label">累计进线量 <span style="opacity:.5">↗</span></div>
       <div class="kpi-value" id="kpi-inbound">—</div>
       <div class="kpi-sub" id="kpi-inbound-sub">—</div>
     </div>
-    <div class="kpi-card">
-      <div class="kpi-label">累计转出量</div>
+    <div class="kpi-card" style="cursor:pointer" onclick="drillAll('已转出线索',{status:'transferred'})">
+      <div class="kpi-label">累计转出量 <span style="opacity:.5">↗</span></div>
       <div class="kpi-value" id="kpi-trans">—</div>
       <div class="kpi-sub" id="kpi-trans-sub">—</div>
     </div>
-    <div class="kpi-card">
-      <div class="kpi-label">整体转出率</div>
+    <div class="kpi-card" style="cursor:pointer" onclick="drillAll('已转出线索',{status:'transferred'})">
+      <div class="kpi-label">整体转出率 <span style="opacity:.5">↗</span></div>
       <div class="kpi-value" id="kpi-rate">—</div>
       <div class="kpi-sub" id="kpi-rate-sub">—</div>
     </div>
-    <div class="kpi-card">
-      <div class="kpi-label">有效线索</div>
+    <div class="kpi-card" style="cursor:pointer" onclick="drillAll('全部线索',{})">
+      <div class="kpi-label">有效线索 <span style="opacity:.5">↗</span></div>
       <div class="kpi-value" id="kpi-valid">—</div>
       <div class="kpi-sub" id="kpi-valid-sub">—</div>
     </div>
@@ -229,6 +229,28 @@ function gradH(c){return new echarts.graphic.LinearGradient(0,0,1,0,[{offset:0,c
 // ===== 钻取：图表点击数 → 明细弹层 =====
 function closeDrill(){ const m=document.getElementById('drill-modal'); if(m) m.style.display='none'; }
 document.addEventListener('keydown', e => { if(e.key==='Escape') closeDrill(); });
+
+async function drillAll(title, params){
+  const modal=document.getElementById('drill-modal');
+  document.getElementById('drill-title').textContent='明细：'+title;
+  document.getElementById('drill-count').textContent='';
+  document.getElementById('drill-tbody').innerHTML='<tr><td colspan="9" style="text-align:center;color:#64748b;padding:20px">加载中...</td></tr>';
+  modal.style.display='flex';
+  try{
+    const qs=new URLSearchParams();
+    Object.keys(params||{}).forEach(function(k){ if(params[k]!==''&&params[k]!=null) qs.set(k, params[k]); });
+    qs.set('limit','500');
+    const d=await (await fetch('/api/leads/detail?'+qs.toString())).json();
+    const rows=d.rows||[];
+    document.getElementById('drill-count').textContent=rows.length+' 条';
+    function esc(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+    document.getElementById('drill-tbody').innerHTML = rows.length ? rows.map(function(x){
+      return '<tr><td>'+esc(x.transfer_date||x.inbound_date)+'</td><td>'+esc(x.company_name)+'</td><td>'+esc(x.contact_name)+'</td><td>'+esc(x.phone)+'</td><td>'+esc(x.source_channel)+'</td><td>'+esc(x.product)+'</td><td>'+esc(x.team)+'</td><td>'+esc(x.assigned_to)+'</td><td>'+esc(x.status)+'</td></tr>';
+    }).join('') : '<tr><td colspan="9" style="text-align:center;color:#64748b;padding:20px">该条件下没有线索</td></tr>';
+  }catch(e){
+    document.getElementById('drill-tbody').innerHTML='<tr><td colspan="9" style="text-align:center;color:#ef4444;padding:20px">加载失败：'+e.message+'</td></tr>';
+  }
+}
 
 async function drill(field, value){
   const modal=document.getElementById('drill-modal');
