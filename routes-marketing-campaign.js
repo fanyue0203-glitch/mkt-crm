@@ -1163,7 +1163,7 @@ function seedEventFunnel() {
   }, null, 0);
 
   const rows = [
-    ['ai_marketing_2026', '2026 AI·营销大会', '2026-11-25', '上海', 1128, '有效报名', '活动行报名人数',
+    ['ai_marketing_2026', '2026AI·营销大会', '2026-11-25', '上海', 1128, '有效报名', '活动行报名人数',
       470, '到场', '整场线下到场；活动行签到 351 + 现场报名 29 + VIP(含Speaker) 79 + 媒体 11',
       52, '展位线索', '展位收集 52 条（含新增海外 2 条）', 7, '优先推进机会', '原表标记，待逐条确认',
       aiExtra, 'ai-marketing-2026.html', '2026AI营销大会复盘.html', null, 1],
@@ -1181,6 +1181,11 @@ function seedEventFunnel() {
   for (const r of rows) st.run(...r);
 }
 seedEventFunnel();
+
+// 口径名与源表活动名保持一致：AI营销大会去掉中间空格（幂等，兼容历史种子数据）
+try {
+  db.prepare(`UPDATE event_funnel_overview SET event_name='2026AI·营销大会' WHERE event_key='ai_marketing_2026'`).run();
+} catch (e) { /* ignore */ }
 
 // 活动名归一：早期导入的「2026媒介力学论坛」= 广州场（2026-09-03）。幂等执行，避免重导入后名字回退。
 try {
