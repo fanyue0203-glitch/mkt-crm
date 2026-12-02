@@ -1295,7 +1295,7 @@ app.get('/api/leads/funnel', (req, res) => {
 
 // ===== 线索明细钻取（看板点条目 → 列出具体线索）=====
 app.get('/api/leads/detail', (req, res) => {
-  const { status, source, product, team, month, sales, follow, phone, name, company, limit } = req.query;
+  const { status, source, product, team, month, sales, follow, phone, name, company, is_valid, year, limit } = req.query;
   const where = [], args = [];
   if (status) { where.push('status = ?'); args.push(status); }
   if (phone) { where.push('phone = ?'); args.push(phone); }
@@ -1306,16 +1306,21 @@ app.get('/api/leads/detail', (req, res) => {
   if (team) { where.push('team = ?'); args.push(team); }
   if (sales) { where.push('assigned_to = ?'); args.push(sales); }
   if (month) { where.push("substr(inbound_date,1,7) = ?"); args.push(month); }
+  if (is_valid === '1' || is_valid === '0') { where.push('is_valid = ?'); args.push(Number(is_valid)); }
+  if (year) { where.push("substr(inbound_date,1,4) = ?"); args.push(String(year)); }
   const sql = `SELECT id, company_name, company_short_name, contact_name, contact_title, phone,
                       source_channel, source_detail, product, industry, team, assigned_to,
                       status, is_claimed, inbound_date, transfer_date, deal_amount
                FROM leads ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
                ORDER BY COALESCE(NULLIF(transfer_date,''), inbound_date) DESC, id DESC
                LIMIT ?`;
+  const countSql = `SELECT COUNT(*) as c FROM leads ${where.length ? 'WHERE ' + where.join(' AND ') : ''}`;
+  let total = 0;
+  try { total = db.prepare(countSql).get(...args).c; } catch (e) { total = -1; }
   args.push(Math.min(Number(limit) || 500, 5000));
   let rows = [];
   try { rows = db.prepare(sql).all(...args); } catch (e) { return res.status(500).json({ error: e.message }); }
-  res.json({ count: rows.length, filters: { status, source, product, team, month, sales }, rows });
+  res.json({ count: rows.length, total, filters: { status, source, product, team, month, sales, is_valid, year }, rows });
 });
 
 app.get('/api/leads/:id', (req, res) => {
@@ -1527,42 +1532,51 @@ app.get('/api/history/:table/:id', (req, res) => {
 
 // ===== SDR Dashboard 聚合API =====
 app.get('/api/sdr/dashboard', (req, res) => {
-  // 1. 月度趋势：以玉平报表（sdr_monthly_stats）为唯一口径；明细只用于下钻
-  const statRows = db.prepare(`SELECT month, inbound, valid, transferred FROM sdr_monthly_stats
-    WHERE month >= '2026-01' ORDER BY month`).all();
+  // 1. 月度趋势 & KPI：全部来自 leads 明细，下钻与展示同源
+  const inM = db.prepare(`SELECT strftime('%Y-%m', inbound_date) as month,
+      COUNT(*) as total,
+      SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) as valid
+    FROM leads WHERE COALESCE(inbound_date,'') <> '' AND inbound_date >= '2026-01-01'
+    GROUP BY month ORDER BY month`).all();
+  const trM = db.prepare(`SELECT substr(transfer_date,1,7) as month, COUNT(*) as cnt FROM leads
+    WHERE status='transferred' AND COALESCE(transfer_date,'') <> '' AND transfer_date >= '2026-01-01'
+    GROUP BY month ORDER BY month`).all();
+  const clM = db.prepare(`SELECT substr(transfer_date,1,7) as month, COUNT(*) as cnt FROM leads
+    WHERE is_claimed=1 AND COALESCE(transfer_date,'') <> '' AND transfer_date >= '2026-01-01'
+    GROUP BY month ORDER BY month`).all();
+  const trMap = {}; trM.forEach(t => { trMap[t.month] = t.cnt; });
+  const clMap = {}; clM.forEach(t => { clMap[t.month] = t.cnt; });
+  const mSet = new Set(inM.map(m => m.month));
+  trM.forEach(t => { if (!mSet.has(t.month)) { inM.push({ month: t.month, total: 0, valid: 0 }); mSet.add(t.month); } });
+  inM.sort((a, b) => a.month.localeCompare(b.month));
 
-  const monthly = statRows.map(m => ({
+  const monthly = inM.map(m => ({
     label: m.month,
     month: parseInt(m.month.split('-')[1]) + '月',
-    进线: m.inbound,
-    有效: m.valid,
-    转出: m.transferred,
-    认领: 0,
-    转出率: m.inbound > 0 ? +(m.transferred / m.inbound * 100).toFixed(1) : 0,
+    进线: m.total,
+    有效: m.valid || 0,
+    转出: trMap[m.month] || 0,
+    认领: clMap[m.month] || 0,
+    转出率: m.total > 0 ? +((trMap[m.month] || 0) / m.total * 100).toFixed(1) : 0,
     year: parseInt(m.month.split('-')[0])
   }));
 
-  // 2. KPI 汇总：Σ月度 == KPI（报表口径）；另附明细可下钻数量
-  const sum = statRows.reduce((a, m) => {
-    a.inbound += m.inbound; a.valid += m.valid; a.transferred += m.transferred;
+  const sum = inM.reduce((a, m) => {
+    a.inbound += m.total; a.valid += (m.valid || 0);
+    a.transferred += trMap[m.month] || 0; a.claimed += clMap[m.month] || 0;
     return a;
-  }, { inbound: 0, valid: 0, transferred: 0 });
-
-  const detailInbound = db.prepare("SELECT COUNT(*) c FROM leads WHERE inbound_date >= '2026-01-01'").get().c;
-  const detailTransferred = db.prepare("SELECT COUNT(*) c FROM leads WHERE status='transferred'").get().c;
+  }, { inbound: 0, valid: 0, transferred: 0, claimed: 0 });
 
   const kpi = {
     total_inbound: sum.inbound,
     total_transferred: sum.transferred,
-    total_claimed: db.prepare('SELECT COUNT(*) c FROM leads WHERE is_claimed = 1').get().c,
+    total_claimed: sum.claimed,
     total_valid: sum.valid,
-    detail_inbound: detailInbound,
-    detail_transferred: detailTransferred,
     total_deals: db.prepare("SELECT COUNT(*) c FROM leads WHERE status='opportunity'").get().c,
     total_won: db.prepare("SELECT COUNT(*) c FROM leads WHERE status='closed_won'").get().c,
     conversion_rate: sum.inbound > 0 ? +(sum.transferred / sum.inbound * 100).toFixed(1) : 0,
     valid_rate: sum.inbound > 0 ? +(sum.valid / sum.inbound * 100).toFixed(1) : 0,
-    claim_rate: sum.transferred > 0 ? +(db.prepare('SELECT COUNT(*) c FROM leads WHERE is_claimed = 1').get().c / sum.transferred * 100).toFixed(1) : 0,
+    claim_rate: sum.transferred > 0 ? +(sum.claimed / sum.transferred * 100).toFixed(1) : 0,
   };
 
   // 3. CRM漏斗（去掉有效线索）

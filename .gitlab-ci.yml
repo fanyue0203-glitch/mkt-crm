@@ -208,3 +208,18 @@ import_octo_applications:
       cd /opt/mkt-crm
       if [[ "$(id -u)" == 0 ]]; then /bin/bash scripts/deploy-ubuntu.sh backup; else sudo -n /bin/bash scripts/deploy-ubuntu.sh backup; fi
       node scripts/import-octo-applications.mjs
+
+# ===== 重算线索有效性（commit 带 [recompute-validity] 触发）=====
+recompute_validity:
+  stage: data
+  needs: [deploy_production]
+  tags:
+    - crm
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main" && $CI_COMMIT_MESSAGE =~ /\[recompute-validity\]/'
+  script:
+    - |
+      set -euo pipefail
+      cd /opt/mkt-crm
+      if [[ "$(id -u)" == 0 ]]; then /bin/bash scripts/deploy-ubuntu.sh backup; else sudo -n /bin/bash scripts/deploy-ubuntu.sh backup; fi
+      node scripts/recompute-validity.mjs
