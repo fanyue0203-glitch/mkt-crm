@@ -33,37 +33,33 @@ function ContentFunnel() {
   if (!d) return <Card title="内容获客转化漏斗"><Loading /></Card>;
 
   const steps = [
-    { tier: 'wecom', icon: '🧩', name: '企微新增好友', v: d.wecom, color: '#60a5fa', w: 100 },
-    { tier: 'retained', icon: '📄', name: '内容营销留资', v: d.retained, color: '#34d399', w: 74 },
-    { tier: 'transferred', icon: '📋', name: '转出销售跟进', v: d.transferred, color: '#fbbf24', w: 52 },
+    { tier: 'wecom', icon: '🧩', name: '企微新增好友', v: d.wecom, color: '#60a5fa' },
+    { tier: 'retained', icon: '📄', name: '内容营销留资', v: d.retained, color: '#34d399' },
+    { tier: 'transferred', icon: '📋', name: '转出销售跟进', v: d.transferred, color: '#fbbf24' },
   ];
-  const maxV = Math.max(d.wecom || 1, 1);
 
   return (
     <Card title="内容获客转化漏斗"
-      sub="漏斗① 企微新增好友 → 漏斗② 内容营销留资 → 漏斗③ 转出销售跟进 · 点数值看该段全量明细">
-      <div className="cg-funnel">
-        {steps.map((s, i) => {
-          const pct = (s.v / maxV * 100);
-          return (
-            <div key={s.tier} className="cg-funnel-step" style={{ width: s.w + '%', '--fg': s.color }}
+      sub="企微新增好友 → 内容营销留资 → 转出销售跟进 · 点任一数值查看该段全量明细">
+      <div className="cg-flow">
+        {steps.map((s, i) => (
+          <React.Fragment key={s.tier}>
+            <div className="cg-flow-box" style={{ '--fc': s.color }}
               onClick={() => nav('/marketing-content/' + s.tier)}>
-              <div className="cg-funnel-head">
-                <span className="cg-funnel-icon">{s.icon}</span>
-                <span className="cg-funnel-name">漏斗{'①②③'[i]} · {s.name}</span>
+              <div className="cg-flow-top">
+                <span className="cg-flow-icon">{s.icon}</span>
+                <span className="cg-flow-name">{s.name}</span>
               </div>
-              <div className="cg-funnel-num">{s.v.toLocaleString()}</div>
-              <div className="cg-funnel-pct">{pct.toFixed(1)}% <span>占新增</span></div>
+              <div className="cg-flow-num">{s.v.toLocaleString()}</div>
               {i > 0 && (
-                <div className="cg-funnel-rate">
-                  ↘ 上一环节转化 {steps[i - 1].v ? (s.v / steps[i - 1].v * 100).toFixed(1) : '0'}%
-                </div>
+                <div className="cg-flow-rate">上一环节转化 {steps[i - 1].v ? (s.v / steps[i - 1].v * 100).toFixed(1) : '0'}%</div>
               )}
-              <div className="cg-funnel-bar"><i style={{ width: pct + '%' }} /></div>
-              <div className="cg-funnel-more">查看明细 →</div>
+              {i === 0 && <div className="cg-flow-rate">全年新增好友</div>}
+              <div className="cg-flow-more">查看明细 →</div>
             </div>
-          );
-        })}
+            {i < steps.length - 1 && <div className="cg-flow-arrow">→</div>}
+          </React.Fragment>
+        ))}
       </div>
     </Card>
   );
@@ -117,7 +113,7 @@ function ModuleA() {
           <div className="cm-cloud">
             {kws.map(k => (
               <span key={k.name} className="cm-cloud-word"
-                style={{ fontSize: sizeOf(k.count) }}
+                style={{ fontSize: sizeOf(k.count), color: KW_COLOR[kws.indexOf(k) % KW_COLOR.length] }}
                 title={`${k.count} 条 · 占 ${k.pct}% · 点击查看线索`}
                 onClick={() => nav('/marketing-content/transferred/lead?kw=' + encodeURIComponent(k.name))}>
                 {k.name}
@@ -128,18 +124,26 @@ function ModuleA() {
         </div>
         <div className="cm-a-col">
           <div className="cm-a-title">🎯 产品线分布</div>
-          <div className="cm-pie" style={{ height: 240 }}>
+          <div className="cm-pie cm-pie-labeled" style={{ height: 240 }}>
             {prods.length ? <ChartCanvas config={pieCfg} /> : <div className="mc-empty">暂无产品线标注</div>}
-          </div>
-          <div className="cm-prod-legend">
-            {prods.map((p, i) => (
-              <span key={p.name} className="cm-prod-pill"
-                style={{ borderColor: (PROD_COLOR[p.name] || KW_COLOR[i % KW_COLOR.length]) + '77' }}
-                onClick={() => nav('/marketing-content/transferred/lead?prod=' + encodeURIComponent(p.name))}>
-                <i style={{ background: PROD_COLOR[p.name] || KW_COLOR[i % KW_COLOR.length] }} />
-                {p.name}<b>{p.count}</b>
-              </span>
-            ))}
+            {prods.length > 0 && (
+              <div className="cm-pie-callout">
+                {prods.map((p, i) => {
+                  const c = PROD_COLOR[p.name] || KW_COLOR[i % KW_COLOR.length];
+                  const tot = prods.reduce((a, b) => a + b.count, 0) || 1;
+                  return (
+                    <span key={p.name} className="cm-pie-tag"
+                      style={{ '--tc': c, top: `${8 + i * 19}%` }}
+                      title={`${p.name}：${p.count} 条 · 占 ${(p.count / tot * 100).toFixed(1)}% · 点击看线索`}
+                      onClick={() => nav('/marketing-content/transferred/lead?prod=' + encodeURIComponent(p.name))}>
+                      <i />
+                      <em style={{ color: c }}>{p.name}</em>
+                      <b>{p.count}</b>
+                    </span>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -244,8 +248,8 @@ function ModuleC() {
                 </div>
               ))}
               {(d[k] || []).length > 8 && (
-                <div className="cm-c-more" onClick={() => nav(`/marketing-content/transferred/lead?${param}=`)}>
-                  查看全部 {d[k].length} 项 ›
+                <div className="cm-c-more" onClick={() => nav('/marketing-content/transferred')}>
+                  查看全部 {d[k].length} 项（转出线索 416 条明细）›
                 </div>
               )}
             </div>
