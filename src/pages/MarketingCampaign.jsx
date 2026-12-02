@@ -259,34 +259,58 @@ function matchFunnel(funnels, campaignName) {
   }) || null;
 }
 
+// ===== 整条长 banner 可点进明细；右下角保留「大会转化漏斗总览 ▾」=====
 function EventsSection({ data, nav, funnels }) {
   if (!data) return <Loading text="⏳ 加载活动获客..." />;
   const events = data.events || [];
   if (!events.length) return null;
 
-  // 极简版：每场活动 = 标题行 + 一行漏斗（漏斗节点可点，直达该活动三级明细表）
-  const HoverFunnel = ({ e }) => {
-    const f = matchFunnel(funnels, e.campaign);
-    const toDetail = () => nav('/marketing-campaign/events/' + encodeURIComponent(e.campaign));
-    if (!f) {
-      return (
-        <div className="mc-ev2-flow">
-          <button className="mc-ev2-node" onClick={toDetail}>
-            <span className="v">{e.count}</span><span className="l">活动留资</span>
-          </button>
-          <span className="mc-ev2-hint">点击进入该活动明细表</span>
+  return (
+    <div className="mc-card mc-events">
+      <div className="mc-card-head">
+        <div>
+          <h3>🎫 活动获客 <span className="mc-info" title="仅统计「线下活动」来源，按市场活动名称拆分">ⓘ</span></h3>
+          <p className="mc-sub">线下活动维度总览 · 点击整条 banner 进入该活动数据明细表</p>
         </div>
-      );
-    }
-    const nodes = [
-      { ...f.signup, key: 'signup' },
-      { ...f.arrive, key: 'arrive' },
-      { ...f.lead, key: 'lead' },
-      { ...f.opp, key: 'opp' },
-    ];
-    const rates = ['', pctOf(f.arrive.count, f.signup.count), pctOf(f.lead.count, f.arrive.count), pctOf(f.opp.count, f.lead.count)];
-    return (
-      <div className="mc-ev2-flow">
+        <div className="mc-head-actions">
+          <span className="mc-ev-foot" style={{ padding: 0 }}>共 <b>{events.length}</b> 场活动 / <b>{data.total}</b> 条线索</span>
+        </div>
+      </div>
+      <div className="mc-ev2-list">
+        {events.map(e => (
+          <FunnelBanner key={e.campaign} e={e}
+            f={matchFunnel(funnels, e.campaign)}
+            onClick={() => nav('/marketing-campaign/events/' + encodeURIComponent(e.campaign))} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ===== 单场活动长 banner：标题 + 漏斗 + 总览下拉，整条可点进明细 =====
+function FunnelBanner({ e, f, onClick }) {
+  const [open, setOpen] = useState(false);
+  const nodes = f ? [
+    { ...f.signup, key: 'signup' },
+    { ...f.arrive, key: 'arrive' },
+    { ...f.lead, key: 'lead' },
+    { ...f.opp, key: 'opp' },
+  ] : [{ count: e.count, label: '活动留资', key: 'signup' }];
+  const rates = f ? ['', pctOf(f.arrive.count, f.signup.count), pctOf(f.lead.count, f.arrive.count), pctOf(f.opp.count, f.lead.count)] : [];
+  const cards = f?.extra?.cards || [];
+
+  return (
+    <div className="mc-ev2-block" style={{ '--ev-accent': e.accent }}>
+      {/* 标题行：整条可点 */}
+      <div className="mc-ev2-head mc-ev2-clickable" onClick={onClick} title="点击进入该活动数据明细表">
+        <span className="mc-ev2-name">{e.campaign}</span>
+        <span className="mc-ev2-date">🗓 {e.monthSpan}</span>
+        <span className="mc-ev2-count">共 <b>{e.count}</b> 条线索</span>
+        <span className="mc-ev2-go">数据明细 ›</span>
+      </div>
+
+      {/* 漏斗区：数字本身不可点，避免误触；整条 banner 才是跳转入口 */}
+      <div className="mc-ev2-flow mc-ev2-clickable" onClick={onClick} title="点击进入该活动数据明细表">
         {nodes.map((n, i) => (
           <React.Fragment key={n.key}>
             {i > 0 && (
@@ -295,40 +319,56 @@ function EventsSection({ data, nav, funnels }) {
                 <span className="a">›</span>
               </div>
             )}
-            <button className={'mc-ev2-node mc-ev2-node-' + n.key} onClick={toDetail} title={`${n.label} · 点击进入明细表`}>
+            <div className={'mc-ev2-node mc-ev2-node-' + n.key}>
               <span className="v">{(n.count ?? 0).toLocaleString?.() ?? n.count}</span>
               <span className="l">{n.label}</span>
-            </button>
+            </div>
           </React.Fragment>
         ))}
+        <div className="mc-ev2-actions" onClick={ev => ev.stopPropagation()}>
+          {f && (
+            <button className={'mc-btn mc-btn-ghost mc-funnel-toggle' + (open ? ' is-open' : '')} onClick={() => setOpen(o => !o)}>
+              大会转化漏斗总览 {open ? '▴' : '▾'}
+            </button>
+          )}
+        </div>
       </div>
-    );
-  };
 
-  return (
-    <div className="mc-card mc-events">
-      <div className="mc-card-head">
-        <div>
-          <h3>🎫 活动获客 <span className="mc-info" title="仅统计「线下活动」来源，按市场活动名称拆分">ⓘ</span></h3>
-          <p className="mc-sub">线下活动维度总览 · 点击漏斗任一节点进入该活动明细表</p>
-        </div>
-        <div className="mc-head-actions">
-          <span className="mc-ev-foot" style={{ padding: 0 }}>共 <b>{events.length}</b> 场活动 / <b>{data.total}</b> 条线索</span>
-        </div>
-      </div>
-      <div className="mc-ev2-list">
-        {events.map(e => (
-          <div key={e.campaign} className="mc-ev2-block" style={{ '--ev-accent': e.accent }}>
-            <div className="mc-ev2-head">
-              <span className="mc-ev2-name">{e.campaign}</span>
-              {e.tag && <span className="mc-ev2-badge">{e.tag}</span>}
-              <span className="mc-ev2-date">🗓 {e.monthSpan}</span>
-              <span className="mc-ev2-count">共 <b>{e.count}</b> 条线索</span>
-            </div>
-            <HoverFunnel e={e} />
+      {open && f && (
+        <div className="mc-funnel-detail">
+          <div className="mc-funnel-cards">
+            {cards.map(c => (
+              <div key={c.k} className="mc-funnel-card">
+                <span className="mc-funnel-card-v">{c.v}<i>{c.u}</i></span>
+                <span className="mc-funnel-card-k">{c.k}</span>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+          {f.extra?.lead_split && <p className="mc-funnel-note">🔎 {f.extra.lead_split}</p>}
+          {f.extra?.focus?.length > 0 && (
+            <div className="mc-funnel-focus">
+              <div className="mc-funnel-focus-title">重点商机 / 线索</div>
+              {f.extra.focus.map(x => (
+                <div key={x.cust} className="mc-funnel-focus-row">
+                  <span className={'mc-funnel-tag t-' + x.tag}>{x.tag}</span>
+                  <b>{x.cust}</b>
+                  <span className="mc-funnel-focus-ind">{x.ind}</span>
+                  <span className="mc-funnel-focus-need">{x.need}</span>
+                  <span className="mc-funnel-focus-ppl">{x.ppl}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="mc-funnel-foot">
+            {f.extra?.notes && <p className="mc-funnel-note gray">口径说明：{f.extra.notes}</p>}
+            {f.reportFile && (
+              <a className="mc-btn mc-btn-ghost mc-funnel-dl" href={'/event-review/' + f.reportFile} target="_blank" rel="noreferrer" download onClick={ev => ev.stopPropagation()}>
+                ⬇ 下载复盘报告{f.reportName ? '（' + f.reportName + '）' : ''}
+              </a>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
