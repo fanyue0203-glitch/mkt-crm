@@ -213,14 +213,24 @@ function ModuleD() {
   );
 }
 
-// ===== 转出线索明细表（416 条）=====
-const COLS = [
-  ['created_date', '创建日期'], ['industry', '行业'], ['company_name', '企业名称'], ['contact_name', '姓名'],
-  ['need_text', '需求原文'], ['kw_tags', '需求关键词'], ['prod_tags', '产品线'],
-  ['source', '内容来源'], ['province', '省份'], ['city', '城市'], ['phone', '联系方式'],
-];
+// ===== 漏斗节点明细表（企微新增 / 留资 / 转出，三表通用）=====
+const TIER_COLS = {
+  wecom: [
+    ['created_date', '添加日期'], ['nickname', '昵称'], ['contact_name', '姓名'], ['company_name', '企业备注'],
+    ['source', '来源归类'], ['channel', '渠道原文'], ['wecom_source', '添加方式'], ['tags', '标签'], ['province', '省份'], ['city', '城市'],
+  ],
+  retained: [
+    ['created_date', '留资日期'], ['contact_name', '姓名'], ['nickname', '昵称'], ['company_name', '企业名称'],
+    ['source', '内容来源'], ['channel', '渠道原文'], ['industry_raw', '行业(原始)'], ['province', '省份'], ['city', '城市'], ['phone', '联系方式'],
+  ],
+  transferred: [
+    ['created_date', '创建日期'], ['industry', '行业'], ['company_name', '企业名称'], ['contact_name', '姓名'],
+    ['need_text', '需求原文'], ['kw_tags', '需求关键词'], ['prod_tags', '产品线'], ['source', '内容来源'], ['province', '省份'], ['city', '城市'], ['phone', '联系方式'],
+  ],
+};
 
-function TransferredTable() {
+function TierTable({ tier, title, hint, id }) {
+  const COLS = TIER_COLS[tier];
   const [opts, setOpts] = useState(null);
   const [rows, setRows] = useState(null);
   const [total, setTotal] = useState(0);
@@ -230,25 +240,25 @@ function TransferredTable() {
   const [err, setErr] = useState(null);
   const size = 20;
 
-  useEffect(() => { api('/api/content-gain/transferred/options').then(setOpts).catch(() => {}); }, []);
+  useEffect(() => { api(`/api/content-gain/tier/${tier}/options`).then(setOpts).catch(() => {}); }, [tier]);
   useEffect(() => {
     const p = new URLSearchParams({ q, page, size, ...f });
-    api('/api/content-gain/transferred?' + p.toString())
+    api(`/api/content-gain/tier/${tier}?` + p.toString())
       .then(r => { setRows(r.data); setTotal(r.total); }).catch(e => setErr(e.message));
-  }, [q, f, page]);
+  }, [tier, q, f, page]);
 
   const upd = (k, v) => { setF(o => ({ ...o, [k]: v })); setPage(1); };
   const activeCount = Object.values(f).filter(Boolean).length + (q ? 1 : 0);
   const reset = () => { setF({ industry: '', source: '', province: '', month: '' }); setQ(''); setPage(1); };
-  const exportUrl = '/api/content-gain/transferred/export?' + new URLSearchParams({ q, ...f }).toString();
+  const exportUrl = `/api/content-gain/tier/${tier}/export?` + new URLSearchParams({ q, ...f }).toString();
   const pages = Math.ceil(total / size) || 1;
 
   return (
-    <div className="mc-card">
+    <div className="mc-card" id={id}>
       <div className="mc-card-head">
         <div>
-          <h3>📋 转出线索明细表</h3>
-          <p className="mc-sub">共 {total} 条 · 支持搜索 / 筛选 / 导出</p>
+          <h3>{title}</h3>
+          <p className="mc-sub">共 {total} 条 · 支持搜索 / 筛选 / 导出{hint ? ' · ' + hint : ''}</p>
         </div>
         <div className="mc-head-actions">
           <a className="mc-btn mc-btn-primary mc-btn-xs" href={exportUrl} target="_blank" rel="noreferrer">⬇ 导出 CSV</a>
@@ -257,10 +267,10 @@ function TransferredTable() {
       <div className="mc-filters" style={{ padding: '0 18px 12px', border: 0, background: 'transparent' }}>
         <div className="mc-search">
           <span>🔍</span>
-          <input placeholder="搜索公司 / 姓名 / 需求 / 地区…" value={q} onChange={e => { setQ(e.target.value); setPage(1); }} />
+          <input placeholder="搜索公司 / 姓名 / 需求 / 地区 / 标签…" value={q} onChange={e => { setQ(e.target.value); setPage(1); }} />
         </div>
         <select value={f.industry} onChange={e => upd('industry', e.target.value)}><option value="">全部行业</option>{(opts?.industries || []).map(o => <option key={o}>{o}</option>)}</select>
-        <select value={f.source} onChange={e => upd('source', e.target.value)}><option value="">全部内容来源</option>{(opts?.sources || []).map(o => <option key={o}>{o}</option>)}</select>
+        <select value={f.source} onChange={e => upd('source', e.target.value)}><option value="">全部来源</option>{(opts?.sources || []).map(o => <option key={o}>{o}</option>)}</select>
         <select value={f.province} onChange={e => upd('province', e.target.value)}><option value="">全部省份</option>{(opts?.provinces || []).map(o => <option key={o}>{o}</option>)}</select>
         <select value={f.month} onChange={e => upd('month', e.target.value)}><option value="">全部月份</option>{(opts?.months || []).map(o => <option key={o}>{o}</option>)}</select>
         {activeCount > 0 && <button className="mc-btn mc-btn-ghost mc-btn-xs" onClick={reset}>✕ 清空({activeCount})</button>}
@@ -277,7 +287,7 @@ function TransferredTable() {
                 : rows.map(r => (
                   <tr key={r.id}>
                     {COLS.map(([k]) => (
-                      <td key={k} style={{ padding: '9px 10px', borderBottom: '1px solid rgba(51,65,85,.6)', verticalAlign: 'top', maxWidth: k === 'need_text' ? 320 : 160 }}>
+                      <td key={k} style={{ padding: '9px 10px', borderBottom: '1px solid rgba(51,65,85,.6)', verticalAlign: 'top', maxWidth: (k === 'need_text' || k === 'channel') ? 320 : 170 }}>
                         {k === 'need_text' ? (
                           <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }} title={r[k] || ''}>{r[k] || '—'}</span>
                         ) : (k === 'kw_tags' || k === 'prod_tags') ? (
@@ -381,23 +391,23 @@ export default function ContentGain() {
             <div className="mc-card-head">
               <div>
                 <h3>📰 内容获客 · 转化漏斗 <span className="mc-info" title="企微新增 → 内容留资 → 转出销售">ⓘ</span></h3>
-                <p className="mc-sub">2026 年内容营销全链路 · 三个节点独立计数，不做加总</p>
+                <p className="mc-sub">2026 年内容营销全链路 · 三个节点独立计数不做加总 · 点击任一节点跳到对应明细表</p>
               </div>
             </div>
             <div className="cm-funnel">
-              <div className="cm-funnel-item">
+              <div className="cm-funnel-item" onClick={() => document.getElementById('tier-wecom')?.scrollIntoView({ behavior: 'smooth' })} style={{ cursor: 'pointer' }}>
                 <div className="cm-f-lb">企微新增好友</div>
                 <div className="cm-f-v">{funnel?.wecom ?? '—'}</div>
                 <div className="cm-f-sub">全年新增 · 100%</div>
               </div>
               <div className="cm-funnel-arrow">→</div>
-              <div className="cm-funnel-item">
+              <div className="cm-funnel-item" onClick={() => document.getElementById('tier-retained')?.scrollIntoView({ behavior: 'smooth' })} style={{ cursor: 'pointer' }}>
                 <div className="cm-f-lb">内容营销留资</div>
                 <div className="cm-f-v">{funnel?.retained ?? '—'}</div>
                 <div className="cm-f-sub">领取内容资料 · {funnel?.rates?.retainedRate ?? '—'}%</div>
               </div>
               <div className="cm-funnel-arrow">→</div>
-              <div className="cm-funnel-item">
+              <div className="cm-funnel-item" onClick={() => document.getElementById('tier-transferred')?.scrollIntoView({ behavior: 'smooth' })} style={{ cursor: 'pointer' }}>
                 <div className="cm-f-lb">转出销售跟进</div>
                 <div className="cm-f-v">{funnel?.transferred ?? '—'}</div>
                 <div className="cm-f-sub">已分配销售 · {funnel?.rates?.transferRate ?? '—'}%</div>
@@ -405,11 +415,15 @@ export default function ContentGain() {
             </div>
           </div>
 
+          {/* 漏斗三节点对应明细表：点击上方节点或直接浏览 */}
+          <TierTable tier="wecom" id="tier-wecom" title="🧩 企微新增好友明细" hint="漏斗①节点" />
+          <TierTable tier="retained" id="tier-retained" title="📄 内容留资明细" hint="漏斗②节点" />
+          <TierTable tier="transferred" id="tier-transferred" title="📋 转出线索明细表" hint="漏斗③节点 · A-D 模块分析基于此表" />
+
           <ModuleA />
           <ModuleB />
           <ModuleC />
           <ModuleD />
-          <TransferredTable />
           <TagZone />
         </main>
       </div>

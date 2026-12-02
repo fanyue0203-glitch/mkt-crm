@@ -8,6 +8,7 @@ import db from './db.js';
 import setMarketingCampaignRoutes from './routes-marketing-campaign.js';
 import setMarketingContentRoutes from './routes-marketing-content.js';
 import setContentGainRoutes from './routes-content-gain.js';
+import setContentTierRoutes from './routes-content-tier.js';
 import setTagSystemRoutes from './routes-tag-system.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -1767,6 +1768,7 @@ app.post('/api/sdr/count-transfer', (req, res) => {
 setMarketingCampaignRoutes(app, db);
 setMarketingContentRoutes(app, db);
 setContentGainRoutes(app, db);
+setContentTierRoutes(app, db);
 setTagSystemRoutes(app, db);
 
 // ===== SDR Dashboard 看板页面（iframe嵌入用，线索转化→数据看板tab）=====
