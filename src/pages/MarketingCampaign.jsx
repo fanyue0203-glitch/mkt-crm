@@ -385,7 +385,7 @@ function ModuleA({ data, active, onPick, nav }) {
       <div className="mc-card-head">
         <div>
           <h3>模块 A · 产品需求占比 <span className="mc-info" title="口径：产品线按 | 拆分后计数">ⓘ</span></h3>
-          <p className="mc-sub">产品线按 | 拆分后计数，多值线索可重复计入</p>
+          <p className="mc-sub">图表数据来源：展位登记意向 + 留资产品标注 + 广州场转出意向 + 需求原文</p>
         </div>
         <div className="mc-head-actions">
           <div className="mc-switch">
