@@ -425,6 +425,27 @@ app.get('/api/stats', (req, res) => {
 
 // ===== CEO获客客户明细（微伴客户）=====
 // ===== CEO 客户级漏斗（阶段下钻，数据源 ceo_customer_stage）=====
+// ===== Octo 内测申请表（300 条，按活动归因）=====
+app.get('/api/ceo/applications', (req, res) => {
+  try {
+    const { activity, passed, limit } = req.query;
+    const where = [], args = [];
+    if (activity) { where.push('activity = ?'); args.push(activity); }
+    if (passed === '1' || passed === '0') { where.push('passed = ?'); args.push(Number(passed)); }
+    const w = where.length ? 'WHERE ' + where.join(' AND ') : '';
+    const rows = db.prepare(`SELECT id, activity, applicant, name, email, phone, org_name,
+      org_seats, audit_result, passed, source_raw, apply_time FROM octo_applications ${w}
+      ORDER BY apply_time DESC LIMIT ?`).all(...args, Math.min(Number(limit) || 500, 5000));
+    const byActivity = db.prepare(`SELECT activity, COUNT(*) total, SUM(passed) passed
+      FROM octo_applications GROUP BY activity ORDER BY total DESC`).all();
+    const total = db.prepare('SELECT COUNT(*) c FROM octo_applications').get().c;
+    const totalPassed = db.prepare('SELECT COUNT(*) c FROM octo_applications WHERE passed = 1').get().c;
+    res.json({ total, totalPassed, byActivity, rows });
+  } catch (e) {
+    res.json({ total: 0, totalPassed: 0, byActivity: [], rows: [], error: e.message });
+  }
+});
+
 app.get('/api/ceo/stage/summary', (req, res) => {
   try {
     const byStage = db.prepare(`SELECT stage, COUNT(*) as count FROM ceo_customer_stage GROUP BY stage ORDER BY count DESC`).all();

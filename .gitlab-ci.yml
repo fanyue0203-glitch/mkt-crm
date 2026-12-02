@@ -190,3 +190,21 @@ import_leads_supplement:
       node scripts/import-leads-supplement.mjs
       echo "===== 3) 校验 ====="
       node -e "const D=require('better-sqlite3');const db=new D('/opt/mkt-crm/data/mkt-crm.db');console.log('leads:',db.prepare('SELECT COUNT(*) c FROM leads').get().c);for(const r of db.prepare(\"SELECT source_channel,COUNT(*) c FROM leads GROUP BY source_channel ORDER BY c DESC LIMIT 10\").all()){console.log('  '+r.source_channel+': '+r.c)}db.close();"
+
+# ===== Octo 内测申请表导入（commit 带 [import-octo-app] 触发）=====
+import_octo_applications:
+  stage: data
+  needs: [deploy_production]
+  tags:
+    - crm
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main" && $CI_COMMIT_MESSAGE =~ /\[import-octo-app\]/'
+  script:
+    - |
+      set -euo pipefail
+      if [[ ! -f /opt/mkt-crm/scripts/import-octo-applications.mjs ]]; then
+        echo "生产机脚本缺失" >&2; exit 1
+      fi
+      cd /opt/mkt-crm
+      if [[ "$(id -u)" == 0 ]]; then /bin/bash scripts/deploy-ubuntu.sh backup; else sudo -n /bin/bash scripts/deploy-ubuntu.sh backup; fi
+      node scripts/import-octo-applications.mjs
