@@ -1302,6 +1302,18 @@ app.get('/api/leads/detail', (req, res) => {
   if (name) { where.push('contact_name LIKE ?'); args.push('%' + name + '%'); }
   if (company) { where.push('company_name LIKE ?'); args.push('%' + company + '%'); }
   if (source) { where.push('source_channel = ?'); args.push(source); }
+  if (req.query.sources) {
+    const list = String(req.query.sources).split('|').filter(Boolean);
+    if (list.length) { where.push(`source_channel IN (${list.map(() => '?').join(',')})`); args.push(...list); }
+  }
+  if (req.query.products) {
+    const list = String(req.query.products).split('|').filter(Boolean);
+    if (list.length) { where.push(`product IN (${list.map(() => '?').join(',')})`); args.push(...list); }
+  }
+  if (req.query.teams) {
+    const list = String(req.query.teams).split('|').filter(Boolean);
+    if (list.length) { where.push(`team IN (${list.map(() => '?').join(',')})`); args.push(...list); }
+  }
   if (product) { where.push('product = ?'); args.push(product); }
   if (team) { where.push('team = ?'); args.push(team); }
   if (sales) { where.push('assigned_to = ?'); args.push(sales); }
@@ -1609,9 +1621,11 @@ app.get('/api/sdr/dashboard', (req, res) => {
     if (/其他|未知|待确认/.test(k)) return '其他/待确认';
     return k;
   }
+  const channelRaws = {};
   channelRows.forEach(r => {
     const key = mapChannel(r.name);
     channels[key] = (channels[key] || 0) + r.count;
+    (channelRaws[key] = channelRaws[key] || []).push(r.name);
   });
   // 只取TOP12渠道，其余归为"其他"
   const sortedCh = Object.entries(channels).sort((a,b) => b[1]-a[1]);
@@ -1644,9 +1658,11 @@ app.get('/api/sdr/dashboard', (req, res) => {
     if (/MixReach|MMM|营销混合/.test(p)) return 'MixReach/MMM';
     return '其他';
   }
+  const productRaws = {};
   productRows.forEach(r => {
     const mapped = mapProduct(r.name);
     products[mapped] = (products[mapped] || 0) + r.count;
+    (productRaws[mapped] = productRaws[mapped] || []).push(r.name);
   });
   // 排序并取TOP10
   const sortedProd = Object.entries(products).sort((a,b) => b[1]-a[1]);
@@ -1676,9 +1692,11 @@ app.get('/api/sdr/dashboard', (req, res) => {
     if (/全国/.test(t)) return '全国线索池';
     return t;
   }
+  const teamRaws = {};
   teamRows.forEach(r => {
     const mapped = mapTeam(r.name);
     teams[mapped] = (teams[mapped] || 0) + r.count;
+    (teamRaws[mapped] = teamRaws[mapped] || []).push(r.name);
   });
   // TOP10团队
   const sortedTeam = Object.entries(teams).sort((a,b) => b[1]-a[1]);
@@ -1743,8 +1761,11 @@ app.get('/api/sdr/dashboard', (req, res) => {
     kpis: kpi,
     monthly,
     channels: channelsFinal,
+    channelsRaw: channelRaws,
     products: productsFinal,
+    productsRaw: productRaws,
     teams: teamsFinal,
+    teamsRaw: teamRaws,
     crmFunnel,
     salesTop,
     recentLeads,

@@ -438,10 +438,25 @@ function renderDashboard(DATA) {
     '</tr>';
   });
   // ===== 钻取绑定：点图表条目弹出明细 =====
-  function bind(fid, field){
+  function rawList(kind, name){
+    const map = kind === 'source' ? DATA.channelsRaw
+              : kind === 'product' ? DATA.productsRaw
+              : DATA.teamsRaw;
+    const arr = map && map[name];
+    return (arr && arr.length) ? arr : [name];
+  }
+  function bind(fid, kind){
     const c = charts[fid];
     if (!c || !c.on) return;
-    c.on('click', function(p){ if (p && p.name != null) drill(field, p.name); });
+    c.on('click', function(p){
+      if (!p || p.name == null) return;
+      if (kind === 'sales') { drillAll('销售：' + p.name, { sales: p.name }); return; }
+      const params = {};
+      const key = kind === 'source' ? 'sources' : (kind === 'product' ? 'products' : 'teams');
+      params[key] = rawList(kind, p.name).join('|');
+      const label = (kind === 'source' ? '来源' : kind === 'product' ? '产品' : '团队') + '：' + p.name;
+      drillAll(label, params);
+    });
   }
   bind('channel-chart','source');
   bind('source-chart','source');
@@ -449,7 +464,7 @@ function renderDashboard(DATA) {
   bind('team-chart','team');
   bind('sales-chart','sales');
   const mc = charts['monthly-trend-chart'];
-  if (mc && mc.on) mc.on('click', function(p){ if (p && p.name) drill('month', p.name); });
+  if (mc && mc.on) mc.on('click', function(p){ if (p && p.name) drillAll('月份：' + p.name, { month: p.name }); });
 
 }
 
