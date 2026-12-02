@@ -48,13 +48,20 @@ const ins = db.prepare(`
           @team, @assigned_to, @inbound_date, @transfer_date, @requirement, '补录-周报模板')
 `);
 const exists = db.prepare('SELECT 1 FROM leads WHERE phone = ? LIMIT 1');
+const existsByName = db.prepare("SELECT 1 FROM leads WHERE contact_name = ? AND substr(inbound_date,1,10) = ? LIMIT 1");
 
 let added = 0, skipped = 0;
 const tx = db.transaction((list) => {
   for (const r of list) {
     const phone = (r[idx('phone')] || '').trim();
-    if (!phone) { skipped++; continue; }
-    if (exists.get(phone)) { skipped++; continue; }
+    const nm = (r[idx('contact_name')] || '').trim();
+    const day = (r[idx('inbound_date')] || '').slice(0, 10);
+    if (phone) {
+      if (exists.get(phone)) { skipped++; continue; }
+    } else {
+      if (!nm || !day) { skipped++; continue; }
+      if (existsByName.get(nm, day)) { skipped++; continue; }
+    }
     ins.run({
       company_name: r[idx('company_name')] || '未识别',
       contact_name: r[idx('contact_name')] || '未留名',
