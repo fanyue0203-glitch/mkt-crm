@@ -9,8 +9,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const dbPath = process.env.DB_PATH || '/opt/mkt-crm/data/mkt-crm.db';
 const db = new Database(dbPath);
 
-const csvPath = join(__dirname, '..', 'seeds', 'leads_2026_supplement.csv');
-const raw = readFileSync(csvPath, 'utf8').replace(/^\uFEFF/, '');
+const files = ['leads_2026_supplement.csv', 'leads_weiban_supplement.csv']
+  .map(f => join(__dirname, '..', 'seeds', f));
 
 function parseCsv(text) {
   const rows = [];
@@ -30,8 +30,16 @@ function parseCsv(text) {
   return rows;
 }
 
-const rows = parseCsv(raw);
-const head = rows.shift();
+let rows = [], head = [];
+for (const fp of files) {
+  try {
+    const rt = readFileSync(fp, 'utf8').replace(/^\uFEFF/, '');
+    const rr = parseCsv(rt);
+    const hd = rr.shift();
+    if (!head.length) head = hd;
+    rows = rows.concat(rr);
+  } catch (e) { console.log('跳过 ' + fp + ': ' + e.message); }
+}
 const idx = (n) => head.indexOf(n);
 const ins = db.prepare(`
   INSERT INTO leads (company_name, contact_name, phone, source_channel, status, product,
