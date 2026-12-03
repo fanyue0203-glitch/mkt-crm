@@ -1282,6 +1282,7 @@ app.get('/api/leads/pool', (req, res) => {
         FROM ceo_customer_stage WHERE COALESCE(stage,'') <> '已转出'`).all();
     } catch (e) { stageRows = []; }
     for (const r of stageRows) {
+      if (isTransferred(r.contact_name || r.nickname, r.phone, r.company_name)) continue;
       rows.push({
         id: 'M' + r.id, ref_id: r.id, origin: '市场营销获客', group: '辉哥演讲',
         company: r.company_name || r.transfer_company || '', name: r.contact_name || r.nickname || '',
@@ -1293,8 +1294,24 @@ app.get('/api/leads/pool', (req, res) => {
     }
 
     // 2b) 活动获客（marketing_campaign_leads）：没转出给销售的
-    const trPhones = new Set(db.prepare("SELECT REPLACE(REPLACE(COALESCE(phone,''),' ',''),'-','') p FROM leads WHERE status='transferred'").all().map(r => r.p));
-    const trNames = new Set(db.prepare("SELECT TRIM(COALESCE(contact_name,'')) n FROM leads WHERE status='transferred'").all().map(r => r.n).filter(Boolean));
+    const digits = (v) => String(v || '').replace(/\D/g, '');
+    const phoneKey = (v) => { const d = digits(v); return d.length >= 8 ? d.slice(-8) : ''; };
+    const nameKey = (v) => String(v || '').replace(/[@＠\s\-—_()（）·.。]/g, '')
+      .replace(/(明略官网|秒针官网|明略公众号|官方微信|官网|公众号|魔方pro.*|自注册|描述：.*)$/i, '').slice(0, 6);
+    const trPhones = new Set(), trNames = new Set(), trNameCo = new Set();
+    for (const r of db.prepare("SELECT phone, contact_name, company_name FROM leads WHERE status='transferred'").all()) {
+      const pk = phoneKey(r.phone); if (pk) trPhones.add(pk);
+      const nk = nameKey(r.contact_name); if (nk) { trNames.add(nk); trNameCo.add(nk + '|' + String(r.company_name || '').replace(/[\s()（）]/g, '').slice(0, 6)); }
+    }
+    // 判断某条营销线索是否已转出
+    const isTransferred = (name, phone, company) => {
+      const pk = phoneKey(phone); if (pk && trPhones.has(pk)) return true;
+      const nk = nameKey(name); if (!nk) return false;
+      const ck = nk + '|' + String(company || '').replace(/[\s()（）]/g, '').slice(0, 6);
+      if (company && trNameCo.has(ck)) return true;
+      if (!company && trNames.has(nk)) return true;
+      return false;
+    };
     const norm = (v) => String(v || '').replace(/[\s\-()（）]/g, '');
 
     let campRows = [];
@@ -1303,9 +1320,7 @@ app.get('/api/leads/pool', (req, res) => {
         FROM marketing_campaign_leads`).all();
     } catch (e) { campRows = []; }
     for (const r of campRows) {
-      const ph = norm(r.phone);
-      if (ph && trPhones.has(ph)) continue;
-      if (!ph && trNames.has(String(r.contact_name || '').trim())) continue;
+      if (isTransferred(r.contact_name, r.phone, r.company_name)) continue;
       rows.push({
         id: 'C' + r.id, ref_id: r.id, origin: '市场营销获客', group: '活动获客',
         company: r.company_name || '', name: r.contact_name || '', phone: r.phone || '',
@@ -1323,9 +1338,7 @@ app.get('/api/leads/pool', (req, res) => {
         FROM marketing_content_leads WHERE COALESCE(tier,'') <> 'transferred'`).all();
     } catch (e) { contRows = []; }
     for (const r of contRows) {
-      const ph = norm(r.phone);
-      if (ph && trPhones.has(ph)) continue;
-      if (!ph && trNames.has(String(r.contact_name || r.nickname || '').trim())) continue;
+      if (isTransferred(r.contact_name || r.nickname, r.phone, r.company_name)) continue;
       rows.push({
         id: 'K' + r.id, ref_id: r.id, origin: '市场营销获客', group: '内容获客',
         company: r.company_name || '', name: r.contact_name || r.nickname || '', phone: r.phone || '',
