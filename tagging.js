@@ -93,6 +93,11 @@ const STAGE_MAP = {
   '战败': '流失休眠·战败', '已战败': '流失休眠·战败',
   '放弃': '流失休眠·放弃', '已放弃': '流失休眠·放弃',
   'on hold': '流失休眠·挂起', '挂起': '流失休眠·挂起',
+  'new': '待启动·待跟进', '新进线': '待启动·待跟进',
+  'contacted': '商机培育·跟进中', '已联系': '商机培育·跟进中',
+  'opportunity': '商机培育·推进中', 'closed_won': '成交交付·已签约', 'closed_lost': '流失休眠·放弃',
+  '已报名': '待启动·待跟进', '已加微': '商机培育·跟进中', '留存未转': '商机培育·观察中',
+  '已申请OCTO': '商机培育·跟进中', '已开通': '商机培育·推进中',
 };
 
 const lower = (v) => String(v || '').toLowerCase();
@@ -150,7 +155,9 @@ export function classifyIndustry(row) {
 }
 
 export function mapStage(raw) {
-  return STAGE_MAP[String(raw || '').trim()] || (raw ? String(raw) : '未标注');
+  const k = String(raw || '').trim();
+  if (!k) return '线索池·未分配';
+  return STAGE_MAP[k] || '线索池·其他';
 }
 
 // 给一行池内线索打全套标签

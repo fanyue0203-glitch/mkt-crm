@@ -1434,9 +1434,19 @@ app.get('/api/pool/dashboard', (req, res) => {
       }
     } catch (e) { /* accounts 不存在时忽略 */ }
     const TIER_NAME = { 'S级': 'S级·战略', 'A级': 'A级·重点', 'B级': 'B级·推进', 'C级': 'C级·跟进', 'D级': 'D级·观察' };
+    const acctList = (() => { try { return db.prepare("SELECT company_name, tier, customer_stage, industry_group FROM accounts WHERE COALESCE(tier,'') <> ''").all(); } catch (e) { return []; } })();
     const tierOf = (r) => {
-      const k = String(r.company || '').replace(/[\s()（）·]/g, '').slice(0, 6);
-      const a = k && acct[k];
+      const c = String(r.company || '').replace(/[\s()（）·]/g, '');
+      const k = c.slice(0, 6);
+      let a = k && acct[k];
+      if (!a && c) {
+        // 模糊匹配：公司名互相包含（取前 4 字）
+        const c4 = c.slice(0, 4);
+        a = acctList.find(x => {
+          const xc = String(x.company_name || '').replace(/[\s()（）·]/g, '');
+          return xc && (xc.includes(c4) || c.includes(xc.slice(0, 4)));
+        });
+      }
       if (!a || !a.tier) return '未分级（线索池）';
       const t = String(a.tier).trim();
       return TIER_NAME[t] || t;
