@@ -1257,7 +1257,7 @@ app.get('/api/leads', (req, res) => {
 // ===== 线索池：所有未转出线索（含市场营销获客/辉哥演讲客户）=====
 app.get('/api/leads/pool', (req, res) => {
   try {
-    const { q = '', source = '', month = '', status = '' } = req.query;
+    const { q = '', source = '', month = '', status = '', group = '' } = req.query;
     const rows = [];
 
     // 1) leads 表里所有非转出
@@ -1266,7 +1266,7 @@ app.get('/api/leads/pool', (req, res) => {
       FROM leads WHERE COALESCE(status,'') <> 'transferred'`).all();
     for (const r of leadRows) {
       rows.push({
-        id: 'L' + r.id, ref_id: r.id, origin: '线索库',
+        id: 'L' + r.id, ref_id: r.id, origin: '线索库', group: '线索库',
         company: r.company_name || '', name: r.contact_name || '', phone: r.phone || '',
         source: r.source_channel || '未标注', product: r.product || '', team: r.team || '',
         owner: r.assigned_to || '', status: r.status === 'new' ? '新进线' : (r.status || '新进线'),
@@ -1283,7 +1283,7 @@ app.get('/api/leads/pool', (req, res) => {
     } catch (e) { stageRows = []; }
     for (const r of stageRows) {
       rows.push({
-        id: 'M' + r.id, ref_id: r.id, origin: '市场营销获客',
+        id: 'M' + r.id, ref_id: r.id, origin: '市场营销获客', group: '辉哥演讲',
         company: r.company_name || r.transfer_company || '', name: r.contact_name || r.nickname || '',
         phone: r.phone || '', source: '市场营销获客·' + (r.activity || '未标活动'),
         product: 'Octo', team: '', owner: '',
@@ -1307,7 +1307,7 @@ app.get('/api/leads/pool', (req, res) => {
       if (ph && trPhones.has(ph)) continue;
       if (!ph && trNames.has(String(r.contact_name || '').trim())) continue;
       rows.push({
-        id: 'C' + r.id, ref_id: r.id, origin: '市场营销获客',
+        id: 'C' + r.id, ref_id: r.id, origin: '市场营销获客', group: '活动获客',
         company: r.company_name || '', name: r.contact_name || '', phone: r.phone || '',
         source: '活动获客·' + (r.campaign_name || '未标活动'),
         product: '', team: '', owner: r.registrar || '', status: '已报名',
@@ -1327,7 +1327,7 @@ app.get('/api/leads/pool', (req, res) => {
       if (ph && trPhones.has(ph)) continue;
       if (!ph && trNames.has(String(r.contact_name || r.nickname || '').trim())) continue;
       rows.push({
-        id: 'K' + r.id, ref_id: r.id, origin: '市场营销获客',
+        id: 'K' + r.id, ref_id: r.id, origin: '市场营销获客', group: '内容获客',
         company: r.company_name || '', name: r.contact_name || r.nickname || '', phone: r.phone || '',
         source: '内容获客·' + (r.channel || r.wecom_source || '未标渠道'),
         product: '', team: '', owner: r.owner || '', status: TIER[r.tier] || r.tier || '已加微',
@@ -1338,6 +1338,7 @@ app.get('/api/leads/pool', (req, res) => {
     // 3) 过滤
     const kw = String(q).trim().toLowerCase();
     let list = rows.filter(r => {
+      if (group && r.group !== group) return false;
       if (source && r.source !== source && !r.source.startsWith(source)) return false;
       if (month && !(r.date || '').startsWith(month)) return false;
       if (status && r.status !== status) return false;
@@ -1350,6 +1351,8 @@ app.get('/api/leads/pool', (req, res) => {
 
     list.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
+    const byGroup = {};
+    for (const r of list) byGroup[r.group] = (byGroup[r.group] || 0) + 1;
     const bySource = {};
     for (const r of list) bySource[r.source] = (bySource[r.source] || 0) + 1;
     const byMonth = {};
@@ -1358,6 +1361,7 @@ app.get('/api/leads/pool', (req, res) => {
     res.json({
       total: list.length,
       marketing: list.filter(r => r.origin === '市场营销获客').length,
+      byGroup: Object.entries(byGroup).sort((a, b) => b[1] - a[1]).map(([name, count]) => ({ name, count })),
       other: list.filter(r => r.origin !== '市场营销获客').length,
       bySource: Object.entries(bySource).sort((a, b) => b[1] - a[1]).map(([name, count]) => ({ name, count })),
       byMonth: Object.entries(byMonth).sort().map(([name, count]) => ({ name, count })),

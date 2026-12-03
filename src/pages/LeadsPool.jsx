@@ -20,6 +20,7 @@ export default function LeadsPool() {
   const [err, setErr] = useState('');
   const [q, setQ] = useState('');
   const [source, setSource] = useState('');
+  const [group, setGroup] = useState('');
   const [month, setMonth] = useState('');
   const [page, setPage] = useState(1);
 
@@ -29,15 +30,16 @@ export default function LeadsPool() {
       const qs = new URLSearchParams();
       if (q) qs.set('q', q);
       if (source) qs.set('source', source);
+      if (group) qs.set('group', group);
       if (month) qs.set('month', month);
       const d = await api('/api/leads/pool?' + qs.toString());
       setData(d);
     } catch (e) { setErr(e.message || '加载失败'); }
     finally { setLoading(false); }
-  }, [q, source, month]);
+  }, [q, source, month, group]);
 
   useEffect(() => { load(); }, [load]);
-  useEffect(() => { setPage(1); }, [q, source, month]);
+  useEffect(() => { setPage(1); }, [q, source, month, group]);
 
   const rows = data?.rows || [];
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
@@ -58,23 +60,29 @@ export default function LeadsPool() {
 
       <div className="stats-grid">
         <Kpi label="池内线索" value={data?.total ?? '—'} sub="未转出合计" color="#3b82f6" />
-        <Kpi label="市场营销获客" value={data?.marketing ?? '—'} sub="辉哥演讲活动客户" color="#8b5cf6" />
-        <Kpi label="其他渠道" value={data?.other ?? '—'} sub="400 / 官网 / 官微等" color="#10b981" />
-        <Kpi label="涉及来源数" value={data?.bySource?.length ?? '—'} sub="渠道种类" color="#f59e0b" />
+        <Kpi label="市场营销获客" value={data?.marketing ?? '—'} sub="活动 / 内容 / 辉哥演讲" color="#8b5cf6" />
+        <Kpi label="线索库" value={data?.other ?? '—'} sub="400 / 官网 / 官微等" color="#10b981" />
+        <Kpi label="分组数" value={data?.byGroup?.length ?? '—'} sub="来源大类" color="#f59e0b" />
       </div>
 
       <div className="card" style={{ marginBottom: 16 }}>
         <div className="card-body" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           <input placeholder="搜索姓名 / 公司 / 手机号 / 备注" value={q} onChange={e => setQ(e.target.value)} style={{ minWidth: 260, flex: 1 }} />
-          <select value={source} onChange={e => setSource(e.target.value)} style={{ minWidth: 180 }}>
-            <option value="">全部来源</option>
-            {(data?.bySource || []).map(s => <option key={s.name} value={s.name}>{s.name}（{s.count}）</option>)}
+          <select value={group} onChange={e => { setGroup(e.target.value); setSource(''); }} style={{ minWidth: 150 }}>
+            <option value="">全部分组</option>
+            {(data?.byGroup || []).map(g => <option key={g.name} value={g.name}>{g.name}（{g.count}）</option>)}
           </select>
+          {group && (
+            <select value={source} onChange={e => setSource(e.target.value)} style={{ minWidth: 200 }}>
+              <option value="">该分组全部活动/渠道</option>
+              {(data?.bySource || []).filter(s => !group || s.name.startsWith(group)).map(s => <option key={s.name} value={s.name}>{s.name}（{s.count}）</option>)}
+            </select>
+          )}
           <select value={month} onChange={e => setMonth(e.target.value)} style={{ minWidth: 130 }}>
             <option value="">全部月份</option>
             {months.map(m => <option key={m.name} value={m.name}>{m.name}（{m.count}）</option>)}
           </select>
-          {(q || source || month) && <button className="btn btn-secondary" onClick={() => { setQ(''); setSource(''); setMonth(''); }}>清空</button>}
+          {(q || source || month || group) && <button className="btn btn-secondary" onClick={() => { setQ(''); setSource(''); setMonth(''); setGroup(''); }}>清空</button>}
         </div>
       </div>
 
@@ -91,7 +99,7 @@ export default function LeadsPool() {
               <table className="leads-table">
                 <thead>
                   <tr>
-                    <th>#</th><th>来源归属</th><th>渠道</th><th>姓名/昵称</th><th>公司</th>
+                    <th>#</th><th>分组</th><th>活动/渠道</th><th>姓名/昵称</th><th>公司</th>
                     <th>手机号</th><th>产品</th><th>状态</th><th>进线日期</th><th>备注</th>
                   </tr>
                 </thead>
@@ -100,8 +108,10 @@ export default function LeadsPool() {
                     <tr key={r.id}>
                       <td>{(page - 1) * PAGE_SIZE + i + 1}</td>
                       <td>
-                        <span style={{ fontSize: 11, padding: '2px 6px', borderRadius: 4, background: r.origin === '市场营销获客' ? 'rgba(139,92,246,.15)' : 'rgba(59,130,246,.12)', color: r.origin === '市场营销获客' ? '#a78bfa' : '#60a5fa' }}>
-                          {r.origin}
+                        <span style={{ fontSize: 11, padding: '2px 6px', borderRadius: 4,
+                          background: r.group === '线索库' ? 'rgba(59,130,246,.12)' : 'rgba(139,92,246,.15)',
+                          color: r.group === '线索库' ? '#60a5fa' : '#a78bfa' }}>
+                          {r.group}
                         </span>
                       </td>
                       <td>{r.source}</td>
