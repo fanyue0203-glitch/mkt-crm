@@ -1287,9 +1287,10 @@ app.get('/api/leads/pool', (req, res) => {
     const isTransferred = (name, phone, company) => {
       const pk = phoneKey(phone); if (pk && trPhones.has(pk)) return true;
       const nk = nameKey(name); if (!nk) return false;
+      // 有号码时以号码为准；无号码时姓名命中即视为同一人（严格剔除转出）
+      if (!pk && trNames.has(nk)) return true;
       const ck = nk + '|' + String(company || '').replace(/[\s()（）]/g, '').slice(0, 6);
       if (company && trNameCo.has(ck)) return true;
-      if (!company && trNames.has(nk)) return true;
       return false;
     };
 
