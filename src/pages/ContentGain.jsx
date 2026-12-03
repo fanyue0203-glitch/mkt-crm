@@ -65,6 +65,12 @@ function ContentFunnel() {
   );
 }
 
+// 下钻统一走 416 条转出明细（先落明细页并带出筛选条件，旧浏览器也能看到命中条数）
+function goTransferred(nav, params = {}) {
+  const qs = Object.entries(params).filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+  nav('/marketing-content/transferred' + (qs ? '?' + qs : ''));
+}
+
 // ===== 模块 A · 需求关键词标签云 + 产品线分布 =====
 function ModuleA() {
   const nav = useNavigate();
@@ -115,7 +121,7 @@ function ModuleA() {
               <span key={k.name} className="cm-cloud-word"
                 style={{ fontSize: sizeOf(k.count), color: KW_COLOR[kws.indexOf(k) % KW_COLOR.length] }}
                 title={`${k.count} 条 · 占 ${k.pct}% · 点击查看线索`}
-                onClick={() => nav('/marketing-content/transferred/lead?kw=' + encodeURIComponent(k.name))}>
+                onClick={() => goTransferred(nav, { kw: k.name })}>
                 {k.name}
                 <em>{k.count}</em>
               </span>
@@ -503,6 +509,13 @@ export function ContentGainHome() {
 export function ContentTierDetail({ tier }) {
   const nav = useNavigate();
   const meta = TIER_META.find(m => m.tier === tier) || TIER_META[0];
+  // 支持 URL 带筛选参数（如 ?kw=AI），落到明细表并自动过滤
+  const preset = useMemo(() => {
+    const p = new URLSearchParams(window.location.search);
+    const out = {};
+    ['kw', 'prod', 'source', 'industry', 'province'].forEach(k => { const v = p.get(k); if (v) out[k] = v; });
+    return out;
+  }, [tier]);
   useEffect(() => { setHeader('📰 内容获客 · ' + meta.title, null); }, [tier]);
   return (
     <div className="mc-wrap mc-v2">
@@ -513,7 +526,7 @@ export function ContentTierDetail({ tier }) {
             <span className="mc-back-cur">{meta.icon} {meta.title}</span>
           </div>
           <TierTable tier={tier} id={'tier-' + tier} title={meta.icon + ' ' + meta.title + '明细'}
-            hint={meta.sub} key={tier} />
+            hint={meta.sub} key={tier} preset={preset} />
         </main>
       </div>
     </div>
