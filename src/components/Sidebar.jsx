@@ -56,6 +56,9 @@ export default function Sidebar() {
           <NavLink to="/octo" className={navItemClass} data-page="octo-summary">
             <span className="icon">🐙</span>Octo大客户
           </NavLink>
+          <NavLink to="/leads-pool" className={navItemClass} data-page="leads-pool">
+            <span className="icon">🗂</span>线索池
+          </NavLink>
           <NavLink to="/funnel" className={navItemClass} data-page="funnel">
             <span className="icon">🔄</span>线索转化漏斗
           </NavLink>

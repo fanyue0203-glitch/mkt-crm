@@ -19,6 +19,7 @@ import AccountReport from './pages/AccountReport.jsx';
 import AccountForm from './pages/AccountForm.jsx';
 import Accounts from './pages/Accounts.jsx';
 import Funnel from './pages/Funnel.jsx';
+import LeadsPool from './pages/LeadsPool.jsx';
 import CeoCustomers from './pages/CeoCustomers.jsx';
 import ImportPage from './pages/ImportPage.jsx';
 import MarketingCampaign, { MarketingLeads, MarketingLeadDetail, MarketingInsight, MarketingEventLeads } from './pages/MarketingCampaign.jsx';
@@ -124,6 +125,7 @@ export default function App() {
             <Route path="/marketing-campaign/registration" element={<MarketingRegDashboard />} />
             <Route path="/marketing-campaign/event-review" element={<EventReview />} />
             <Route path="/funnel" element={<Funnel />} />
+            <Route path="/leads-pool" element={<LeadsPool />} />
             <Route path="/import" element={<ImportPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

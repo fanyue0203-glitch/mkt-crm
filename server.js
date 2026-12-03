@@ -1254,6 +1254,77 @@ app.get('/api/leads', (req, res) => {
   res.json({ data: rows, total, page: +page, limit: +limit, sourceOptions });
 });
 
+// ===== 线索池：所有未转出线索（含市场营销获客/辉哥演讲客户）=====
+app.get('/api/leads/pool', (req, res) => {
+  try {
+    const { q = '', source = '', month = '', status = '' } = req.query;
+    const rows = [];
+
+    // 1) leads 表里所有非转出
+    const leadRows = db.prepare(`SELECT id, company_name, contact_name, phone, source_channel,
+        product, team, assigned_to, status, inbound_date, requirement
+      FROM leads WHERE COALESCE(status,'') <> 'transferred'`).all();
+    for (const r of leadRows) {
+      rows.push({
+        id: 'L' + r.id, ref_id: r.id, origin: '线索库',
+        company: r.company_name || '', name: r.contact_name || '', phone: r.phone || '',
+        source: r.source_channel || '未标注', product: r.product || '', team: r.team || '',
+        owner: r.assigned_to || '', status: r.status === 'new' ? '新进线' : (r.status || '新进线'),
+        date: (r.inbound_date || '').slice(0, 10), note: r.requirement || '',
+      });
+    }
+
+    // 2) 市场营销获客：辉哥演讲活动客户（未转出）
+    let stageRows = [];
+    try {
+      stageRows = db.prepare(`SELECT id, activity, nickname, contact_name, company_name, phone,
+          stage, add_time, apply_time, open_time, match_basis
+        FROM ceo_customer_stage WHERE COALESCE(stage,'') <> '已转出'`).all();
+    } catch (e) { stageRows = []; }
+    for (const r of stageRows) {
+      rows.push({
+        id: 'M' + r.id, ref_id: r.id, origin: '市场营销获客',
+        company: r.company_name || r.transfer_company || '', name: r.contact_name || r.nickname || '',
+        phone: r.phone || '', source: '市场营销获客·' + (r.activity || '未标活动'),
+        product: 'Octo', team: '', owner: '',
+        status: r.stage || '已加微', date: (r.add_time || '').slice(0, 10),
+        note: [r.apply_time ? '申请 ' + r.apply_time : '', r.open_time ? '开通 ' + r.open_time : '', r.match_basis || ''].filter(Boolean).join(' / '),
+      });
+    }
+
+    // 3) 过滤
+    const kw = String(q).trim().toLowerCase();
+    let list = rows.filter(r => {
+      if (source && r.source !== source && !r.source.startsWith(source)) return false;
+      if (month && !(r.date || '').startsWith(month)) return false;
+      if (status && r.status !== status) return false;
+      if (kw) {
+        const hay = [r.name, r.company, r.phone, r.source, r.note].join(' ').toLowerCase();
+        if (!hay.includes(kw)) return false;
+      }
+      return true;
+    });
+
+    list.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+    const bySource = {};
+    for (const r of list) bySource[r.source] = (bySource[r.source] || 0) + 1;
+    const byMonth = {};
+    for (const r of list) { const m = (r.date || '').slice(0, 7) || '未知'; byMonth[m] = (byMonth[m] || 0) + 1; }
+
+    res.json({
+      total: list.length,
+      marketing: list.filter(r => r.origin === '市场营销获客').length,
+      other: list.filter(r => r.origin !== '市场营销获客').length,
+      bySource: Object.entries(bySource).sort((a, b) => b[1] - a[1]).map(([name, count]) => ({ name, count })),
+      byMonth: Object.entries(byMonth).sort().map(([name, count]) => ({ name, count })),
+      rows: list.slice(0, 6000),
+    });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 app.get('/api/leads/funnel', (req, res) => {
   const statuses = ['new', 'contacted', 'transferred', 'opportunity', 'closed_won', 'closed_lost'];
   const statusNames = { new: '新进线', contacted: '已联系', transferred: '已转出', opportunity: '商机', closed_won: '成单', closed_lost: '无效/丢单' };
