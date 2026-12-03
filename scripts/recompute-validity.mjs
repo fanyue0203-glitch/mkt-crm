@@ -76,6 +76,18 @@ const coopRes = db.prepare(`UPDATE leads SET is_valid = 0
     AND COALESCE(contact_name,'') NOT LIKE '%联盟大会%'`).run(...coopArgs);
 if (coopRes.changes) console.log('昵称判定为商务合作判无效:', coopRes.changes);
 
+// 4c) 微信昵称黑名单（seeds/weiban_invalid_names.csv）：商务合作/服务商类 → 无效
+const nickPath = join(__dirname, '..', 'seeds', 'weiban_invalid_names.csv');
+let nickMarked = 0;
+if (existsSync(nickPath)) {
+  const raw = readFileSync(nickPath, 'utf8').replace(/^\uFEFF/, '');
+  const rr = parseCsv(raw); rr.shift();
+  const upd = db.prepare("UPDATE leads SET is_valid = 0 WHERE TRIM(COALESCE(contact_name,'')) = ?");
+  const txN = db.transaction((list) => { for (const r of list) nickMarked += upd.run(String(r[0] || '').trim()).changes; });
+  txN(rr.filter(r => r[0]));
+  if (nickMarked) console.log('昵称黑名单判无效:', nickMarked);
+}
+
 const shortRows = db.prepare(`SELECT id, phone, inbound_date, call_seconds FROM leads
   WHERE source_channel = '400电话' AND call_seconds IS NOT NULL AND call_seconds < 60`).all();
 const markInvalid = db.prepare('UPDATE leads SET is_valid = 0 WHERE id = ?');
