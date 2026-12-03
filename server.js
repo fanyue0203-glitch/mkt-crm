@@ -1292,6 +1292,49 @@ app.get('/api/leads/pool', (req, res) => {
       });
     }
 
+    // 2b) 活动获客（marketing_campaign_leads）：没转出给销售的
+    const trPhones = new Set(db.prepare("SELECT REPLACE(REPLACE(COALESCE(phone,''),' ',''),'-','') p FROM leads WHERE status='transferred'").all().map(r => r.p));
+    const trNames = new Set(db.prepare("SELECT TRIM(COALESCE(contact_name,'')) n FROM leads WHERE status='transferred'").all().map(r => r.n).filter(Boolean));
+    const norm = (v) => String(v || '').replace(/[\s\-()（）]/g, '');
+
+    let campRows = [];
+    try {
+      campRows = db.prepare(`SELECT id, contact_name, company_name, phone, campaign_name, created_date, needs_text, registrar
+        FROM marketing_campaign_leads`).all();
+    } catch (e) { campRows = []; }
+    for (const r of campRows) {
+      const ph = norm(r.phone);
+      if (ph && trPhones.has(ph)) continue;
+      if (!ph && trNames.has(String(r.contact_name || '').trim())) continue;
+      rows.push({
+        id: 'C' + r.id, ref_id: r.id, origin: '市场营销获客',
+        company: r.company_name || '', name: r.contact_name || '', phone: r.phone || '',
+        source: '活动获客·' + (r.campaign_name || '未标活动'),
+        product: '', team: '', owner: r.registrar || '', status: '已报名',
+        date: (r.created_date || '').slice(0, 10), note: r.needs_text || '',
+      });
+    }
+
+    // 2c) 内容获客（marketing_content_leads）：tier=transferred 表示已转出
+    const TIER = { wecom: '已加微', retained: '留存未转', transferred: '已转出' };
+    let contRows = [];
+    try {
+      contRows = db.prepare(`SELECT id, tier, contact_name, nickname, company_name, phone, channel, wecom_source, owner, created_date, need_text
+        FROM marketing_content_leads WHERE COALESCE(tier,'') <> 'transferred'`).all();
+    } catch (e) { contRows = []; }
+    for (const r of contRows) {
+      const ph = norm(r.phone);
+      if (ph && trPhones.has(ph)) continue;
+      if (!ph && trNames.has(String(r.contact_name || r.nickname || '').trim())) continue;
+      rows.push({
+        id: 'K' + r.id, ref_id: r.id, origin: '市场营销获客',
+        company: r.company_name || '', name: r.contact_name || r.nickname || '', phone: r.phone || '',
+        source: '内容获客·' + (r.channel || r.wecom_source || '未标渠道'),
+        product: '', team: '', owner: r.owner || '', status: TIER[r.tier] || r.tier || '已加微',
+        date: (r.created_date || '').slice(0, 10), note: r.need_text || '',
+      });
+    }
+
     // 3) 过滤
     const kw = String(q).trim().toLowerCase();
     let list = rows.filter(r => {
