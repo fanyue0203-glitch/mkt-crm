@@ -1514,3 +1514,9 @@ tr:hover td{background:rgba(255,255,255,.02)}
 .cm-pie-tag i{width:6px;height:6px;border-radius:50%;background:var(--tc);flex:0 0 auto}
 .cm-pie-tag em{font-style:normal;color:#cbd5e1}
 .cm-pie-tag b{color:#e2e8f0;font-variant-numeric:tabular-nums}
+
+/* 漏斗节点可点（每个节点跳各自数据源） */
+.mc-ev2-node-click{cursor:pointer;transition:transform .15s ease, box-shadow .15s ease;position:relative}
+.mc-ev2-node-click:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(37,99,235,.28)}
+.mc-ev2-node-go{position:absolute;right:10px;top:8px;font-size:10px;opacity:0;transition:opacity .15s ease;color:#93c5fd}
+.mc-ev2-node-click:hover .mc-ev2-node-go{opacity:1}

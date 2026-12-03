@@ -285,13 +285,22 @@ function EventsSection({ data, nav, funnels }) {
 
 // ===== 单场活动长 banner：标题 + 漏斗 + 总览下拉，整条可点进明细 =====
 function FunnelBanner({ e, f, onClick }) {
+  const nav = useNavigate();
   const [open, setOpen] = useState(false);
+  const camp = encodeURIComponent(e.campaign);
+  // 每个节点独立数据源：报名→活动全量原表 / 到场→签到复盘 / 展位线索→展位线索明细
+  const jump = {
+    signup: () => nav('/marketing-campaign/events/' + camp),
+    arrive: () => { const u = f?.extra?.arrive_url; if (u) window.open(u, '_blank'); else nav('/marketing-campaign/events/' + camp + '?et=arrive'); },
+    lead: () => nav('/marketing-campaign/booth/' + camp),
+    opp: () => nav('/marketing-campaign/events/' + camp),
+  };
   const nodes = f ? [
-    { ...f.signup, key: 'signup' },
-    { ...f.arrive, key: 'arrive' },
-    { ...f.lead, key: 'lead' },
-    { ...f.opp, key: 'opp' },
-  ] : [{ count: e.count, label: '活动留资', key: 'signup' }];
+    { ...f.signup, key: 'signup', tip: '点击查看该活动全部报名源表' },
+    { ...f.arrive, key: 'arrive', tip: f?.extra?.arrive_url ? '点击查看到场签到明细（复盘报告）' : '点击查看活动原表' },
+    { ...f.lead, key: 'lead', tip: '点击查看展位线索明细' },
+    { ...f.opp, key: 'opp', tip: '点击查看活动原表' },
+  ] : [{ count: e.count, label: '活动留资', key: 'signup', tip: '点击查看活动原表' }];
   const rates = f ? ['', pctOf(f.arrive.count, f.signup.count), pctOf(f.lead.count, f.arrive.count), pctOf(f.opp.count, f.lead.count)] : [];
   const cards = f?.extra?.cards || [];
 
@@ -315,9 +324,12 @@ function FunnelBanner({ e, f, onClick }) {
                 <span className="a">›</span>
               </div>
             )}
-            <div className={'mc-ev2-node mc-ev2-node-' + n.key}>
+            <div className={'mc-ev2-node mc-ev2-node-' + n.key + ' mc-ev2-node-click'}
+              title={n.tip || ''}
+              onClick={ev => { ev.stopPropagation(); (jump[n.key] || onClick)(); }}>
               <span className="v">{(n.count ?? 0).toLocaleString?.() ?? n.count}</span>
               <span className="l">{n.label}</span>
+              <span className="mc-ev2-node-go">明细 ›</span>
             </div>
           </React.Fragment>
         ))}
@@ -1263,6 +1275,94 @@ export function MarketingInsight() {
             </>
           )}
         </div>
+      </div>
+    </div>
+  );
+}
+// ===== 展位线索明细页（漏斗「展位线索」节点下钻）=====
+export function MarketingBoothLeads() {
+  const nav = useNavigate();
+  const campaign = decodeURIComponent(window.location.pathname.split('/marketing-campaign/booth/')[1] || '');
+  const [rows, setRows] = useState(null);
+  const [total, setTotal] = useState(0);
+  const [q, setQ] = useState('');
+  const [page, setPage] = useState(1);
+  const size = 20;
+
+  useEffect(() => { setHeader('📣 市场营销获客 · 展位线索明细', null); }, []);
+  useEffect(() => {
+    const p = new URLSearchParams({ campaign, q, page, size });
+    setRows(null);
+    api('/api/marketing-campaign/booth-intents?' + p.toString())
+      .then(d => { setRows(d.data); setTotal(d.total); }).catch(() => setRows([]));
+  }, [campaign, q, page]);
+
+  const pages = Math.ceil(total / size) || 1;
+  return (
+    <div className="mc-wrap mc-v2">
+      <div className="mc-layout">
+        <main className="mc-main">
+          <div className="mc-back-row">
+            <button className="mc-btn mc-btn-ghost mc-btn-xs" onClick={() => nav('/marketing-campaign')}>← 返回活动获客</button>
+            <span className="mc-back-cur">🎪 {campaign} · 展位线索明细</span>
+          </div>
+          <div className="mc-card">
+            <div className="mc-card-head">
+              <div>
+                <h3>🎪 展位线索明细</h3>
+                <p className="mc-sub">共 {total} 条 · 展位收集意向客户（含需求产品 / 需求阶段 / 接洽人 / 后续跟进人）</p>
+              </div>
+              <div className="mc-head-actions">
+                <div className="mc-search">
+                  <span>🔍</span>
+                  <input placeholder="搜公司/行业/需求/跟进人" value={q}
+                    onChange={e => { setQ(e.target.value); setPage(1); }} />
+                </div>
+              </div>
+            </div>
+            <div className="mc-table-wrap" style={{ padding: '0 18px 12px' }}>
+              <table className="mc-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: 46 }}>#</th>
+                    <th>公司</th>
+                    <th>行业</th>
+                    <th>需求产品</th>
+                    <th>需求阶段</th>
+                    <th>需求描述</th>
+                    <th>接洽人</th>
+                    <th>后续跟进人</th>
+                    <th>预估PPL</th>
+                    <th>来源</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows === null && <tr><td colSpan={10} style={{ textAlign: 'center', padding: 24, color: '#94a3b8' }}>⏳ 加载中...</td></tr>}
+                  {rows && !rows.length && <tr><td colSpan={10} style={{ textAlign: 'center', padding: 24, color: '#94a3b8' }}>暂无展位线索</td></tr>}
+                  {(rows || []).map((r, i) => (
+                    <tr key={r.id}>
+                      <td>{(page - 1) * size + i + 1}</td>
+                      <td><b>{r.company_name || '—'}</b></td>
+                      <td>{r.industry || '—'}</td>
+                      <td>{r.demand_product || '—'}</td>
+                      <td style={{ fontSize: 12 }}>{r.demand_stage || '—'}</td>
+                      <td style={{ fontSize: 12, maxWidth: 320 }}>{r.demand_desc || '—'}</td>
+                      <td>{r.receiver || '—'}</td>
+                      <td>{r.follower || '—'}</td>
+                      <td>{r.expected_ppl || '—'}</td>
+                      <td style={{ fontSize: 12 }}>{r.source || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="mc-pager" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 18px' }}>
+              <button className="mc-btn mc-btn-ghost mc-btn-xs" disabled={page <= 1} onClick={() => setPage(page - 1)}>上一页</button>
+              <span style={{ color: '#94a3b8', fontSize: 12 }}>第 {page} / {pages} 页 · 共 {total} 条</span>
+              <button className="mc-btn mc-btn-ghost mc-btn-xs" disabled={page >= pages} onClick={() => setPage(page + 1)}>下一页</button>
+            </div>
+          </div>
+        </main>
       </div>
     </div>
   );

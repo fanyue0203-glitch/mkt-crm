@@ -207,6 +207,25 @@ app.get('/api/marketing-campaign/leads', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// ===== 2.9 展位线索明细（漏斗「展位线索」节点下钻）=====
+app.get('/api/marketing-campaign/booth-intents', (req, res) => {
+  try {
+    const { campaign = '', q = '', page = 1, size = 50 } = req.query;
+    let rows = [];
+    try { rows = db.prepare('SELECT * FROM marketing_booth_intents ORDER BY matched DESC, id ASC').all(); } catch (e) { rows = []; }
+    // 展位表未区分场次，历史数据均为 2026AI·营销大会；媒介力学广州场展位线索为 0
+    if (String(campaign).includes('媒介力学')) rows = [];
+    if (q) {
+      const kw = String(q).toLowerCase();
+      rows = rows.filter(r => [r.company_name, r.industry, r.demand_product, r.demand_desc, r.receiver, r.follower]
+        .some(k => String(k || '').toLowerCase().includes(kw)));
+    }
+    const total = rows.length;
+    const p = Math.max(1, +page), sz = Math.min(200, Math.max(1, +size));
+    res.json({ total, page: p, size: sz, pages: Math.ceil(total / sz) || 1, data: rows.slice((p - 1) * sz, p * sz) });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // ===== 3. 筛选选项 =====
 app.get('/api/marketing-campaign/options', (req, res) => {
   try {
@@ -1215,6 +1234,8 @@ function seedEventFunnel() {
 
   const aiExtra = JSON.stringify({
     arrive_rate: '41.7%', lead_rate: '11.1%', opp_rate: '13.5%',
+    arrive_url: '/event-review/2026ai.html',
+    arrive_split: '嘉宾签到（活动行+现场）380 / VIP（含Speaker）79 / 媒体 11',
     lead_split: '52 = 7 优先推进 / 21 待确认咨询 / 24 仅留联系方式',
     cards: [
       { k: '活动行报名', v: '1,128', u: '人' }, { k: '整场线下到场', v: '470', u: '人' },
@@ -1227,6 +1248,7 @@ function seedEventFunnel() {
 
   const gzExtra = JSON.stringify({
     arrive_rate: '56.4%', lead_rate: '32.9%', opp_rate: '8.3%',
+    arrive_url: '/event-review/media-forum-gz-2026.html',
     lead_split: '线索级·仅咨询 10 条 / 商机级·有明确需求 1 条 / 预估 PPL 池 45 万',
     cards: [
       { k: '总报名', v: '259', u: '人' }, { k: '线下参会嘉宾', v: '146', u: '人' },

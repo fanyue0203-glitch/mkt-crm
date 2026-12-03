@@ -22,7 +22,7 @@ import Funnel from './pages/Funnel.jsx';
 import LeadsPool from './pages/LeadsPool.jsx';
 import CeoCustomers from './pages/CeoCustomers.jsx';
 import ImportPage from './pages/ImportPage.jsx';
-import MarketingCampaign, { MarketingLeads, MarketingLeadDetail, MarketingInsight, MarketingEventLeads } from './pages/MarketingCampaign.jsx';
+import MarketingCampaign, { MarketingLeads, MarketingLeadDetail, MarketingInsight, MarketingEventLeads, MarketingBoothLeads } from './pages/MarketingCampaign.jsx';
 import MarketingHome from './pages/MarketingHome.jsx';
 import MarketingRegDashboard from './pages/MarketingRegDashboard.jsx';
 import EventReview from './pages/EventReview.jsx';
@@ -118,6 +118,7 @@ export default function App() {
             <Route path="/marketing-content" element={<ContentGainHome />} />
             <Route path="/marketing-content/:tier" element={<ContentTierRoute />} />
             <Route path="/marketing-campaign/events/:campaign" element={<MarketingEventLeads />} />
+            <Route path="/marketing-campaign/booth/:campaign" element={<MarketingBoothLeads />} />
             <Route path="/marketing-campaign/leads" element={<MarketingLeads />} />
             <Route path="/marketing-campaign/leads/:id" element={<MarketingLeadDetail />} />
             <Route path="/marketing-campaign/content/:tier" element={<ContentDetailRoute />} />
