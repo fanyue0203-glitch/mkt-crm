@@ -10,6 +10,7 @@ import setMarketingContentRoutes from './routes-marketing-content.js';
 import setContentGainRoutes from './routes-content-gain.js';
 import setContentTierRoutes from './routes-content-tier.js';
 import setTagSystemRoutes from './routes-tag-system.js';
+import { tagRow } from './tagging.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -1255,14 +1256,12 @@ app.get('/api/leads', (req, res) => {
 });
 
 // ===== 线索池：所有未转出线索（含市场营销获客/辉哥演讲客户）=====
-app.get('/api/leads/pool', (req, res) => {
-  try {
-    const { q = '', source = '', month = '', status = '', group = '' } = req.query;
-    const rows = [];
+function buildPoolRows() {
+  const rows = [];
 
     // 1) leads 表里所有非转出
-    const leadRows = db.prepare(`SELECT id, company_name, contact_name, phone, source_channel,
-        product, team, assigned_to, status, inbound_date, requirement
+    const leadRows = db.prepare(`SELECT id, company_name, contact_name, phone, source_channel, source_detail,
+        product, industry, team, assigned_to, status, inbound_date, requirement
       FROM leads WHERE COALESCE(status,'') <> 'transferred'`).all();
     for (const r of leadRows) {
       rows.push({
@@ -1271,6 +1270,7 @@ app.get('/api/leads/pool', (req, res) => {
         source: r.source_channel || '未标注', product: r.product || '', team: r.team || '',
         owner: r.assigned_to || '', status: r.status === 'new' ? '新进线' : (r.status || '新进线'),
         date: (r.inbound_date || '').slice(0, 10), note: r.requirement || '',
+        industry_group: r.industry || '', source_detail: r.source_detail || '',
       });
     }
 
@@ -1318,7 +1318,8 @@ app.get('/api/leads/pool', (req, res) => {
 
     let campRows = [];
     try {
-      campRows = db.prepare(`SELECT id, contact_name, company_name, phone, campaign_name, created_date, needs_text, registrar
+      campRows = db.prepare(`SELECT id, contact_name, company_name, phone, campaign_name, created_date, needs_text, registrar,
+          province, city, industry_group, customer_type
         FROM marketing_campaign_leads`).all();
     } catch (e) { campRows = []; }
     for (const r of campRows) {
@@ -1329,6 +1330,7 @@ app.get('/api/leads/pool', (req, res) => {
         source: '活动获客·' + (r.campaign_name || '未标活动'),
         product: '', team: '', owner: r.registrar || '', status: '已报名',
         date: (r.created_date || '').slice(0, 10), note: r.needs_text || '',
+        province: r.province || '', city: r.city || '', industry_group: r.industry_group || r.customer_type || '',
       });
     }
 
@@ -1336,7 +1338,8 @@ app.get('/api/leads/pool', (req, res) => {
     const TIER = { wecom: '已加微', retained: '留存未转', transferred: '已转出' };
     let contRows = [];
     try {
-      contRows = db.prepare(`SELECT id, tier, contact_name, nickname, company_name, phone, channel, wecom_source, owner, created_date, need_text
+      contRows = db.prepare(`SELECT id, tier, contact_name, nickname, company_name, phone, channel, wecom_source, owner, created_date, need_text,
+          province, city, industry_group, industry_raw
         FROM marketing_content_leads WHERE COALESCE(tier,'') <> 'transferred'`).all();
     } catch (e) { contRows = []; }
     for (const r of contRows) {
@@ -1347,9 +1350,17 @@ app.get('/api/leads/pool', (req, res) => {
         source: '内容获客·' + (r.channel || r.wecom_source || '未标渠道'),
         product: '', team: '', owner: r.owner || '', status: TIER[r.tier] || r.tier || '已加微',
         date: (r.created_date || '').slice(0, 10), note: r.need_text || '',
+        province: r.province || '', city: r.city || '', industry_group: r.industry_group || r.industry_raw || '',
       });
     }
 
+    return rows;
+}
+
+app.get('/api/leads/pool', (req, res) => {
+  try {
+    const { q = '', source = '', month = '', status = '', group = '' } = req.query;
+    const rows = buildPoolRows();
     // 3) 过滤
     const kw = String(q).trim().toLowerCase();
     let list = rows.filter(r => {
@@ -1381,6 +1392,140 @@ app.get('/api/leads/pool', (req, res) => {
       bySource: Object.entries(bySource).sort((a, b) => b[1] - a[1]).map(([name, count]) => ({ name, count })),
       byMonth: Object.entries(byMonth).sort().map(([name, count]) => ({ name, count })),
       rows: list.slice(0, 6000),
+    });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// ===== 线索池看板：按标签体系 v3 聚合 =====
+app.get('/api/pool/dashboard', (req, res) => {
+  try {
+    const { month = '', group = '' } = req.query;
+    let rows = buildPoolRows().map(tagRow);
+    if (month) rows = rows.filter(r => (r.date || '').startsWith(month));
+    if (group) rows = rows.filter(r => r.group === group);
+
+    const bucket = (key) => {
+      const m = {};
+      for (const r of rows) {
+        const k = r[key] || '未标注';
+        m[k] = (m[k] || 0) + 1;
+      }
+      return Object.entries(m).sort((a, b) => b[1] - a[1]).map(([name, count]) => ({ name, count }));
+    };
+    const cross = (k1, k2) => {
+      const m = {};
+      for (const r of rows) {
+        const a = r[k1] || '未标注', b = r[k2] || '未标注';
+        m[a] = m[a] || {}; m[a][b] = (m[a][b] || 0) + 1;
+      }
+      return Object.entries(m).map(([name, sub]) => ({ name, total: Object.values(sub).reduce((x, y) => x + y, 0), children: Object.entries(sub).sort((a, b) => b[1] - a[1]).map(([n, c]) => ({ name: n, count: c })) })).sort((a, b) => b.total - a.total);
+    };
+    const byMonthMap = {};
+    for (const r of rows) { const m = (r.date || '').slice(0, 7) || '未知'; byMonthMap[m] = (byMonthMap[m] || 0) + 1; }
+
+    // 客户等级：accounts.tier 按公司名匹配，未匹配记为未分级
+    const acct = {};
+    try {
+      for (const a of db.prepare("SELECT company_name, tier, customer_stage, industry_group FROM accounts").all()) {
+        const k = String(a.company_name || '').replace(/[\s()（）·]/g, '').slice(0, 6);
+        if (k) acct[k] = a;
+      }
+    } catch (e) { /* accounts 不存在时忽略 */ }
+    const TIER_NAME = { 'S级': 'S级·战略', 'A级': 'A级·重点', 'B级': 'B级·推进', 'C级': 'C级·跟进', 'D级': 'D级·观察' };
+    const tierOf = (r) => {
+      const k = String(r.company || '').replace(/[\s()（）·]/g, '').slice(0, 6);
+      const a = k && acct[k];
+      if (!a || !a.tier) return '未分级（线索池）';
+      const t = String(a.tier).trim();
+      return TIER_NAME[t] || t;
+    };
+    const tierMap = {}, tierStage = {};
+    for (const r of rows) {
+      const t = tierOf(r);
+      tierMap[t] = (tierMap[t] || 0) + 1;
+      const st = String(r.tag_stage || '');
+      const l1 = st.includes('·') ? st.split('·')[0] : '未标注';
+      tierStage[t] = tierStage[t] || {};
+      tierStage[t][l1] = (tierStage[t][l1] || 0) + 1;
+    }
+    const byTier = Object.entries(tierMap).sort((a, b) => b[1] - a[1]).map(([name, count]) => ({
+      name, count,
+      children: Object.entries(tierStage[name] || {}).sort((a, b) => b[1] - a[1]).map(([n, c]) => ({ name: n, count: c })),
+    }));
+    const stageL1 = {};
+    for (const r of rows) {
+      const st = String(r.tag_stage || '');
+      const k = st.includes('·') ? st.split('·')[0] : '未标注';
+      stageL1[k] = (stageL1[k] || 0) + 1;
+    }
+
+    // 受众 360 画像：四维主力值
+    const personaDim = (key, label) => {
+      const m = {};
+      for (const r of rows) { const v = r[key]; if (v && v !== '未标注') m[v] = (m[v] || 0) + 1; }
+      const items = Object.entries(m).sort((a, b) => b[1] - a[1]).map(([value, count]) => ({ value, count }));
+      return { label, items };
+    };
+    const persona = {
+      industry: personaDim('tag_industry', '行业'),
+      cityGrade: personaDim('tag_city_grade', '城市等级'),
+      product: personaDim('tag_product', '产品意向'),
+      l2: personaDim('tag_l2', '二级渠道'),
+    };
+
+    res.json({
+      total: rows.length,
+      byGroup: bucket('group'),
+      byTier,
+      byStageL1: Object.entries(stageL1).sort((a, b) => b[1] - a[1]).map(([name, count]) => ({ name, count })),
+      persona,
+      byL1: cross('tag_l1', 'tag_l2'),
+      byL3: bucket('tag_l3').filter(x => x.name && x.name !== '未标注'),
+      byProduct: bucket('tag_product'),
+      byTeam: bucket('tag_team'),
+      byCityGrade: bucket('tag_city_grade'),
+      byStage: bucket('tag_stage'),
+      byValid: bucket('tag_valid'),
+      byMonth: Object.entries(byMonthMap).sort().map(([name, count]) => ({ name, count })),
+    });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// ===== 线索池明细：带标签的逐条清单 =====
+app.get('/api/pool/detail', (req, res) => {
+  try {
+    const { l1 = '', l2 = '', l3 = '', product = '', team = '', stage = '', month = '', group = '', q = '', page = 1, limit = 100 } = req.query;
+    let rows = buildPoolRows().map(tagRow);
+    const kw = String(q).trim().toLowerCase();
+    rows = rows.filter(r => {
+      if (l1 && r.tag_l1 !== l1) return false;
+      if (l2 && r.tag_l2 !== l2) return false;
+      if (l3 && r.tag_l3 !== l3) return false;
+      if (product && r.tag_product !== product) return false;
+      if (team && r.tag_team !== team) return false;
+      if (stage && r.tag_stage !== stage) return false;
+      if (group && r.group !== group) return false;
+      if (month && !(r.date || '').startsWith(month)) return false;
+      if (kw) {
+        const hay = [r.name, r.company, r.phone, r.source, r.note, r.tag_product].join(' ').toLowerCase();
+        if (!hay.includes(kw)) return false;
+      }
+      return true;
+    });
+    rows.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const total = rows.length;
+    const p = Math.max(1, +page || 1), lim = Math.min(500, Math.max(10, +limit || 100));
+    res.json({
+      total, page: p, limit: lim, pages: Math.max(1, Math.ceil(total / lim)),
+      rows: rows.slice((p - 1) * lim, p * lim).map(r => ({
+        id: r.id, group: r.group, name: r.name, company: r.company, phone: r.phone,
+        source: r.source, date: r.date, note: r.note,
+        tags: { l1: r.tag_l1, l2: r.tag_l2, l3: r.tag_l3, product: r.tag_product, team: r.tag_team, industry: r.tag_industry, cityGrade: r.tag_city_grade, stage: r.tag_stage, valid: r.tag_valid },
+      })),
     });
   } catch (e) {
     res.status(500).json({ error: e.message });
